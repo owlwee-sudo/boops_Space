@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Legal, Privacy, Disclaimers &amp; Citations · BOOPS</title>
+  <meta
+    name="description"
+    content="Medical disclaimer, simulated data disclosure, on-device privacy policy, scientific citations, and open-source attributions for BOOPS."
+  />
+  <link rel="canonical" href="https://boops.owlwee.co/legal" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BOOPS" />
+  <meta property="og:url" content="https://boops.owlwee.co/legal" />
+  <meta property="og:title" content="Legal, privacy &amp; citations · BOOPS" />
+  <meta property="og:description" content="Medical disclaimer, simulated data disclosure, on-device privacy, scientific citations and open-source attributions for BOOPS." />
+  <meta property="og:image" content="https://boops.owlwee.co/assets/og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="./assets/boops-logo.svg" type="image/svg+xml" />
+  <link rel="preload" href="./assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./base.css" />
+  <link rel="stylesheet" href="./legal.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="nav is-solid" id="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="./index.html" aria-label="BOOPS home">
+        <img src="./assets/boops-logo.svg" alt="" width="26" height="26" />
+        BOOPS
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="./index.html#app">App</a>
+        <a href="./index.html#how-it-works">How it works</a>
+        <a href="./index.html#scenarios">Scenarios</a>
+        <a href="./index.html#conclusion">Findings</a>
+        <a href="./index.html#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-light btn-sm" href="https://github.com/owlwee-sudo/boops_Space" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-dark btn-sm" href="./index.html#download">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <span class="chip"><span class="chip-dot act"></span>Prototype · Not a medical device</span>
+        <h1>Legal &amp; privacy</h1>
+        <p class="lead">
+          Medical disclaimer, simulated-data labels, privacy, scientific references and third-party software notices
+          for BOOPS (Biobehavioral Observation &amp; Offline Predictive System), our NASA Space Apps Challenge 2026 prototype.
+        </p>
+      </div>
+    </section>
+
+    <div class="wrap legal-layout">
+      <nav class="legal-toc" aria-label="On this page">
+        <p class="legal-toc-title">On this page</p>
+        <ol>
+          <li><a href="#medical-disclaimer">Medical &amp; safety disclaimer</a></li>
+          <li><a href="#simulated-data">Simulated &amp; reference data</a></li>
+          <li><a href="#privacy">Privacy &amp; on-device camera</a></li>
+          <li><a href="#citations">Scientific citations</a></li>
+          <li><a href="#licenses">Software &amp; attributions</a></li>
+          <li><a href="#liability">Warranty &amp; contact</a></li>
+        </ol>
+      </nav>
+
+      <div class="legal-body">
+      <!-- 1. Medical Disclaimer -->
+      <article id="medical-disclaimer" class="legal-card is-danger">
+        <h2>1. Medical &amp; Flight-Safety Disclaimer</h2>
+        <p>
+          <strong>Prototype · Not a medical device.</strong> BOOPS was created as a demonstration project for the
+          <strong>NASA Space Apps Challenge 2026</strong>. Nothing in this website, the downloadable Android APK,
+          the desktop/local workstation, the camera check utility, or the underlying repository constitutes medical
+          advice, clinical diagnosis, treatment, prophylaxis, or aerospace flight-medicine certification.
+        </p>
+        <ul class="legal-list">
+          <li>
+            <strong>Risk indicators only:</strong> BOOPS presents statistical <em>risk indicators</em> and
+            <em>early warnings</em> derived from baseline z-scores and literature-inspired relationship weights.
+            It does not diagnose infections, cardiovascular disease, musculoskeletal pathology, or radiation sickness.
+          </li>
+          <li>
+            <strong>Emergency checklists:</strong> The 6 emergency protocols bundled in
+            <code>content/emergency_protocols.json</code> (and displayed in the high-contrast red/white emergency
+            views) and 7 instrument guides in <code>content/tool_guides.json</code> are uncertified educational
+            prototypes. Always follow official mission flight rules, flight-surgeon guidance, and local emergency
+            medical services in real life.
+          </li>
+          <li>
+            <strong>Camera pulse &amp; HRV caveats:</strong> Browser rPPG pulse estimation is sensitive to lighting
+            and motion, suppresses estimates when quality falls below <code>0.50</code>, and records any camera HRV
+            with <code>hrv_confidence: "low"</code> without feeding clinical risk baselines.
+          </li>
+        </ul>
+      </article>
+
+      <!-- 2. Simulated & Reference Data -->
+      <article id="simulated-data" class="legal-card">
+        <h2>2. Simulated &amp; Reference Data Disclosure</h2>
+        <p>
+          Because public day-by-day astronaut longitudinal clinical telemetry is not available, the offline BOOPS
+          app and downloadable CSV/PDF exports are preloaded with <strong>540 synthetic crew-day records</strong> across
+          three fictional crew members (<code>A1</code>, <code>A2</code>, <code>A3</code>) over <code>180</code>
+          simulated mission days. All generated telemetry rows carry an explicit <strong>Simulated</strong> badge in
+          both the database export and UI.
+        </p>
+        <ul class="legal-list">
+          <li>
+            <strong>Radiation event modeling:</strong> Simulated solar particle event timing and profile shapes
+            are informed by public space-radiation patterns from <strong>NASA OSDR RadLab</strong> and
+            <strong>NOAA SWPC GOES</strong> satellite datasets, rather than live mission telemetry.
+          </li>
+          <li>
+            <strong>Simulated camera signal:</strong> When running the repository locally
+            (<code>python engine/server.py</code>), opening <code>/camera/?sim=steady</code> feeds a deterministic
+            synthetic RGB waveform so reviewers can verify the rPPG pipeline without a webcam. Simulated
+            camera logs are tagged and kept separate from real camera sessions.
+          </li>
+        </ul>
+      </article>
+
+      <!-- 3. Privacy & On-Device Processing -->
+      <article id="privacy" class="legal-card">
+        <h2>3. Privacy, Offline Storage &amp; On-Device Camera Policy</h2>
+        <p>
+          BOOPS is engineered around <strong>crew-first privacy</strong> and zero runtime cloud dependencies.
+          In the downloadable Android APK, local workstation, and this static site:
+        </p>
+        <ul class="legal-list">
+          <li>
+            <strong>No server-side collection of user logs:</strong> Check-ins, camera measurements, emergency logs,
+            and sharing toggles are stored strictly on your device (local SQLite <code>data/mission.db</code> or
+            browser local storage <code>ahm.log_entries</code>). No health logs are uploaded to any cloud server.
+          </li>
+          <li>
+            <strong>Zero third-party cookies or analytics trackers:</strong> This website, Legal page, and the offline
+            BOOPS application include zero advertising scripts, analytics beacons, or third-party tracking cookies.
+          </li>
+          <li>
+            <strong>In-memory camera processing:</strong> When you grant webcam/camera access in the offline app's
+            <code>/camera/</code> utility, MediaPipe Face Landmarker and POS rPPG algorithms run locally on-device
+            using vendored WASM and model files. Raw video frames are never recorded, saved to disk, or transmitted
+            over the network.
+          </li>
+          <li>
+            <strong>Opt-in facial behaviour &amp; zero emotion labels:</strong> Optional facial-behaviour change
+            tracking is off by default (<code>FACE_WEIGHT = 0.0</code>, hard-capped at <code>0.15</code>), compares only
+            within-person drift (<code>low</code> / <code>medium</code> / <code>high</code>) against the user's own
+            first 14 camera sessions, and <strong>never classifies or infers emotions</strong> (consistent with
+            Barrett et al., 2019 and EU AI Act safeguards against workplace emotion recognition).
+          </li>
+          <li>
+            <strong>Crew-first sharing defaults:</strong> In the app's privacy model, crew members see alerts first;
+            raw sensor data sharing defaults to off, daily summaries are user-toggleable, and only safety-critical
+            emergencies default to shared.
+          </li>
+          <li>
+            <strong>No external requests:</strong> The home page, this legal page, the
+            <a class="link-inline" href="./knowledge/">Evidence Map</a> and the offline BOOPS app load no fonts, scripts or
+            styles from other servers. The Inter font is self-hosted, and pages fall back to system fonts when it is missing.
+          </li>
+        </ul>
+      </article>
+
+      <!-- 4. Scientific Citations -->
+      <article id="citations" class="legal-card">
+        <h2>4. Key Scientific Citations &amp; Datasets</h2>
+        <p>
+          BOOPS cites <strong>107 sources</strong> across <strong>41 physiological concepts</strong> and
+          <strong>83 directional relationship edges</strong> in <code>knowledge/sources.json</code> (browsable interactively
+          on the <a class="link-inline" href="./knowledge/">Evidence Map</a>). Primary anchors used in the
+          risk engine, rPPG module, and evaluation include:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Area</th>
+                <th>Reference / Dataset</th>
+                <th>Role in BOOPS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Immune dysregulation</td>
+                <td>Crucian et al. (2018), <em>Frontiers in Immunology</em>; Mehta et al. (2017), <em>npj Microgravity</em></td>
+                <td>Documents spaceflight immune shifts and latent virus reactivation linked to stress &amp; sleep loss.</td>
+              </tr>
+              <tr>
+                <td>Sleep &amp; circadian loss</td>
+                <td>Barger et al. (2014), <em>The Lancet Neurology</em></td>
+                <td>Grounds crew sleep deficit thresholds and sleep-score weights in immune/recovery pathways.</td>
+              </tr>
+              <tr>
+                <td>Pre-symptomatic infection</td>
+                <td>Mishra et al. (2020), <em>Nature Biomedical Engineering</em></td>
+                <td>Supports resting-HR ≥ 2 SD sustained-elevation rule for pre-symptomatic infection early warning.</td>
+              </tr>
+              <tr>
+                <td>Radiation + microgravity</td>
+                <td>Wadhwa et al. (2024); <strong>NASA OSDR RadLab</strong>; <strong>NOAA SWPC GOES</strong></td>
+                <td>Informs combined radiation + inactivity bone/immune rules and simulated solar particle event profiles.</td>
+              </tr>
+              <tr>
+                <td>Muscle countermeasures</td>
+                <td>Ferrando et al. / spaceflight unloading countermeasures literature</td>
+                <td>Informs stress × inactivity amplification on musculoskeletal degradation (Days 60–75 demo).</td>
+              </tr>
+              <tr>
+                <td>Camera rPPG</td>
+                <td>Wang et al. (2017), Plane-Orthogonal-to-Skin (POS); Liu et al. (2023), <em>rPPG-Toolbox</em></td>
+                <td>On-device browser pulse extraction algorithm with motion/lighting/SNR quality gating.</td>
+              </tr>
+              <tr>
+                <td>Facial expression science</td>
+                <td>Barrett et al. (2019), <em>Psychological Science in the Public Interest</em></td>
+                <td>Scientific rationale for rejecting emotion labels in favor of opt-in personal baseline drift only.</td>
+              </tr>
+              <tr>
+                <td>Advisory ML validation</td>
+                <td>Schmidt et al. (2018), <strong>WESAD</strong>; Makowski et al. (2021), <strong>NeuroKit2</strong>; Liu et al. (2008), <strong>Isolation Forest</strong></td>
+                <td>Advisory-only stress classification (offline WESAD training, default off in core rules) and anomaly tagging.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- 5. Open-Source Software & Attributions -->
+      <article id="licenses" class="legal-card">
+        <h2>5. Open-Source Software &amp; Third-Party Attributions</h2>
+        <p>
+          BOOPS bundles and builds upon open-source libraries and public research tooling. Specific attributions
+          verified in this repository include:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Author / Maintainer</th>
+                <th>License &amp; Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>BOOPS Prototype Codebase</strong></td>
+                <td>BOOPS Contributors (NASA Space Apps 2026)</td>
+                <td>
+                  Hosted at <a class="link-inline" href="https://github.com/owlwee-sudo/boops_Space" target="_blank" rel="noopener noreferrer">github.com/owlwee-sudo/boops_Space</a>.
+                  No root SPDX <code>LICENSE</code> file is currently committed in the repository; all rights remain
+                  with the authors unless a license file is published in the GitHub repository.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>MediaPipe Tasks Vision</strong><br /><code>@mediapipe/tasks-vision</code> v1.2.3 &amp; <code>face_landmarker.task</code> (float16 v1)</td>
+                <td>Copyright Google LLC</td>
+                <td>
+                  <strong>Apache License 2.0</strong>
+                  (<a class="link-inline" href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">apache.org/licenses/LICENSE-2.0</a>).
+                  Vendored locally under <code>web/vendor/mediapipe/</code> for offline camera landmark detection.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Python Data &amp; ML Stack</strong><br /><code>numpy</code>, <code>pandas</code>, <code>scipy</code>, <code>scikit-learn</code>, <code>joblib</code>, <code>pytest</code>, <code>matplotlib</code>, <code>neurokit2</code></td>
+                <td>Respective open-source contributors</td>
+                <td>
+                  Permissive open-source licenses (BSD-3-Clause / MIT / PSF-style). Used in the offline Python pipeline,
+                  test suite, and optional <code>hard/</code> validation scripts.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>UI &amp; App Shell Tooling</strong><br /><code>Tauri</code>, <code>Vite</code>, <code>TypeScript</code>, <code>Lucide</code>, <code>Inter</code> font package</td>
+                <td>Respective open-source contributors</td>
+                <td>
+                  Permissive open-source licenses (MIT / Apache-2.0 / ISC / SIL OFL 1.1). Used for desktop packaging and
+                  design/UI builds in <code>ui/</code>. The Inter font (Rasmus Andersson, SIL OFL 1.1) is also self-hosted on this website.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>WESAD Research Dataset</strong><br />(Offline validation only)</td>
+                <td>Schmidt et al. (ICMI 2018)</td>
+                <td>
+                  Not included in git or this web deployment (<code>hard/wesad/data/</code> is excluded from version control);
+                  referenced solely for offline advisory classifier benchmarking documented in <code>hard/wesad/</code>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- 6. Warranty & Contact -->
+      <article id="liability" class="legal-card">
+        <h2>6. No Warranty, Limitation of Liability &amp; Contact</h2>
+        <p>
+          THIS PROTOTYPE SOFTWARE AND ACCOMPANYING DOCUMENTATION ARE PROVIDED ON AN <strong>"AS IS"</strong> AND
+          <strong>"AS AVAILABLE"</strong> BASIS WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
+          FITNESS FOR A PARTICULAR PURPOSE, CLINICAL ACCURACY, OR NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+          CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING FROM USE OF THIS
+          DEMONSTRATION.
+        </p>
+        <p>
+          Questions, attribution corrections, or takedown requests may be submitted via GitHub Issues at
+          <a
+            class="link-inline"
+            href="https://github.com/owlwee-sudo/boops_Space"
+            target="_blank"
+            rel="noopener noreferrer"
+          >https://github.com/owlwee-sudo/boops_Space</a>.
+        </p>
+      </article>
+    </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <a class="brand" href="./index.html" aria-label="BOOPS home">
+          <img src="./assets/boops-logo.svg" alt="" width="26" height="26" />
+          BOOPS
+        </a>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="./index.html#app">App</a>
+          <a href="./index.html#how-it-works">How it works</a>
+          <a href="./index.html#scenarios">Scenarios</a>
+          <a href="./index.html#download">Download</a>
+          <a href="./knowledge/">Evidence map</a>
+          <a href="./team.html">Team &amp; credits</a>
+          <a href="./legal.html" aria-current="page">Legal &amp; privacy</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span><strong>Prototype · Not a medical device.</strong> All sample data is labeled Simulated.</span>
+        <span>Biobehavioral Observation &amp; Offline Predictive System · NASA Space Apps Challenge 2026</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

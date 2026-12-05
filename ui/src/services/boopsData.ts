@@ -1,7 +1,10 @@
 /**
- * Offline B.O.O.P.S. data loader, local state store, and privacy-respecting export helpers.
+ * Offline BOOPS data loader, local state store, and privacy-respecting export helpers.
  * Reads `window.BOOPS_DATA` (when opened via file:// with data_bundle.js) or `./data/boops_bundle.json`.
  */
+
+import { type BleReading, type HealthSyncRecord, saveFileWithNativeBridge } from "./nativeBridge";
+import { getDataMode, loadPersonalProfile, personalMissionDayToday } from "./dataMode";
 
 export type RiskLevel = "normal" | "watch" | "act";
 export type DataQualityStatus = "ok" | "check_device" | "check_yourself" | "act_now";
@@ -198,6 +201,11 @@ export interface EmergencyLogEntry {
 
 const STORAGE_PREFIX = "boops_v1_";
 
+/** Personal ("My data") mode keeps its own logs and context so demo entries never mix with real ones. */
+function modeKey(key: string): string {
+  return getDataMode() === "mine" ? `${key}_mine` : key;
+}
+
 /** Reads a value from localStorage safely without throwing in restricted origins. */
 export function safeStorageGet(key: string): string | null {
   try {
@@ -316,10 +324,53 @@ export function saveSharingSettings(
   return normalized;
 }
 
+/** Returns true when BOOPS is running in Demo / Debug UI mode instead of clean Crew App mode. */
+export function isDebugUiMode(): boolean {
+  if (typeof window === "undefined") return false;
+  const docMode = document.documentElement.dataset.boopsMode;
+  if (docMode === "debug" || docMode === "app") {
+    return docMode === "debug";
+  }
+  const params = new URLSearchParams(window.location.search);
+  const param = (params.get("mode") || params.get("boops_mode") || "").toLowerCase();
+  if (
+    param === "debug" ||
+    params.get("debug") === "1" ||
+    params.get("debug") === "true" ||
+    window.location.pathname.endsWith("/debug.html")
+  ) {
+    return true;
+  }
+  if ((window as unknown as { __BOOPS_DEFAULT_MODE?: string }).__BOOPS_DEFAULT_MODE === "debug") {
+    return true;
+  }
+  try {
+    return window.sessionStorage?.getItem("boops_ui_mode") === "debug";
+  } catch {
+    return false;
+  }
+}
+
+/** Formats source attribution badge text based on record source and active UI mode. */
+export function formatSourceLabel(
+  record?: Pick<DailyRecordRow, "source"> | null,
+  fallbackAppLabel = "On-device sync",
+  debug = isDebugUiMode(),
+): string {
+  if (record?.source === "manual") return "Manual entry";
+  if (record?.source === "camera") return "Camera rPPG";
+  if (record?.source === "wearable") return "Wearable sync";
+  return debug ? "Simulated" : fallbackAppLabel;
+}
+
 /** Loads the active astronaut and mission day selection. */
 export function loadSelectedContext(): PersistedContext {
-  const raw = safeStorageGet("context");
-  const fallback: PersistedContext = { astronautId: "A1", missionDay: 96 };
+  if (getDataMode() === "mine") {
+    return { astronautId: "A1", missionDay: personalMissionDayToday() };
+  }
+  const defaultDay = isDebugUiMode() ? 96 : 45;
+  const raw = safeStorageGet(modeKey("context"));
+  const fallback: PersistedContext = { astronautId: "A1", missionDay: defaultDay };
   if (!raw) return fallback;
   try {
     const parsed = JSON.parse(raw) as Partial<PersistedContext>;
@@ -330,7 +381,7 @@ export function loadSelectedContext(): PersistedContext {
     const missionDay =
       typeof parsed.missionDay === "number" && parsed.missionDay >= 1 && parsed.missionDay <= 180
         ? Math.round(parsed.missionDay)
-        : 96;
+        : defaultDay;
     return { astronautId, missionDay };
   } catch {
     return fallback;
@@ -339,7 +390,7 @@ export function loadSelectedContext(): PersistedContext {
 
 /** Saves the active astronaut and mission day selection. */
 export function saveSelectedContext(ctx: PersistedContext): void {
-  safeStorageSet("context", JSON.stringify(ctx));
+  safeStorageSet(modeKey("context"), JSON.stringify(ctx));
   try {
     window.localStorage.setItem("ahm.current_astronaut", ctx.astronautId);
   } catch {
@@ -399,7 +450,7 @@ function mapCameraLogEntry(item: Record<string, unknown>, fallbackDay: number): 
 
 /** Reads only manual entries saved in boops_v1_manual_logs. */
 function readStoredManualLogs(): ManualLogEntry[] {
-  const raw = safeStorageGet("manual_logs");
+  const raw = safeStorageGet(modeKey("manual_logs"));
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -432,7 +483,27 @@ export function loadManualLogs(): ManualLogEntry[] {
   }
 
   entries.sort((a, b) => String(b.saved_at || "").localeCompare(String(a.saved_at || "")));
-  return entries.slice(0, 80);
+  return capLogs(entries);
+}
+
+const MAX_CREW_LOGS = 120;  // entries typed by the crew member
+const MAX_DEVICE_LOGS = 60; // automatic BLE / wearable sync packets
+
+function isDeviceLog(entry: ManualLogEntry): boolean {
+  return entry.screen === "BLE Sensor" || entry.screen === "Wearable Sync";
+}
+
+/**
+ * Newest-first list with separate caps, so a burst of Bluetooth packets can
+ * never push a crew member's own sleep or vitals entry out of storage.
+ */
+function capLogs(entries: ManualLogEntry[]): ManualLogEntry[] {
+  let crew = 0;
+  let device = 0;
+  return entries.filter((e) => {
+    if (isDeviceLog(e)) return ++device <= MAX_DEVICE_LOGS;
+    return ++crew <= MAX_CREW_LOGS;
+  });
 }
 
 /** Appends a manual log entry to localStorage and syncs opportunistically to local SQLite. */
@@ -442,8 +513,8 @@ export function appendManualLog(entry: ManualLogEntry): ManualLogEntry[] {
     id: entry.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
   };
   const current = readStoredManualLogs();
-  const next = [withId, ...current].slice(0, 60);
-  safeStorageSet("manual_logs", JSON.stringify(next));
+  const next = capLogs([withId, ...current]);
+  safeStorageSet(modeKey("manual_logs"), JSON.stringify(next));
   postLocalApi("./api/log", {
     astronaut_id: withId.astronaut_id,
     mission_day: withId.mission_day,
@@ -469,8 +540,8 @@ export function updateManualLog(entry: ManualLogEntry): ManualLogEntry[] {
   const next =
     idx >= 0
       ? current.map((item, i) => (i === idx ? updated : item))
-      : [updated, ...current].slice(0, 60);
-  safeStorageSet("manual_logs", JSON.stringify(next));
+      : capLogs([updated, ...current]);
+  safeStorageSet(modeKey("manual_logs"), JSON.stringify(next));
   postLocalApi("./api/log", {
     astronaut_id: updated.astronaut_id,
     mission_day: updated.mission_day,
@@ -482,6 +553,34 @@ export function updateManualLog(entry: ManualLogEntry): ManualLogEntry[] {
 }
 
 /** Loads persisted notification, baseline calibration, and display preferences. */
+/** Display-only unit helpers. Stored values and engine thresholds stay metric. */
+export function isImperial(): boolean {
+  return loadUserSettings().units === "imperial";
+}
+
+/** Radiation dose value (no unit). 1 mSv = 0.1 rem, so rem gets one more decimal. */
+export function fmtDose(msv: number, digits = 2): string {
+  return isImperial() ? (msv / 10).toFixed(digits + 1) : msv.toFixed(digits);
+}
+
+export function doseUnit(): "mSv" | "rem" {
+  return isImperial() ? "rem" : "mSv";
+}
+
+/** Body temperature with unit, e.g. "36.8 °C" or "98.2 °F". */
+export function fmtTemp(celsius: number, digits = 1): string {
+  return isImperial() ? `${((celsius * 9) / 5 + 32).toFixed(digits)} °F` : `${celsius.toFixed(digits)} °C`;
+}
+
+/** Body mass value (no unit). */
+export function fmtMass(kg: number, digits = 1): string {
+  return isImperial() ? (kg * 2.20462).toFixed(digits) : kg.toFixed(digits);
+}
+
+export function massUnit(): "kg" | "lb" {
+  return isImperial() ? "lb" : "kg";
+}
+
 export function loadUserSettings(): UserSettings {
   const defaults: UserSettings = {
     watch_alerts: true,
@@ -557,7 +656,7 @@ export function appendEmergencyEvent(
   return next;
 }
 
-/** Loads the B.O.O.P.S. offline data bundle from window.BOOPS_DATA or relative JSON. */
+/** Loads the BOOPS offline data bundle from window.BOOPS_DATA or relative JSON. */
 export async function loadBoopsBundle(): Promise<BoopsBundle | null> {
   const win = window as unknown as { BOOPS_DATA?: BoopsBundle };
   if (win.BOOPS_DATA && Array.isArray(win.BOOPS_DATA.engineOutput)) {
@@ -575,35 +674,310 @@ export async function loadBoopsBundle(): Promise<BoopsBundle | null> {
   }
 }
 
-/** Looks up the engine output for a specific astronaut and mission day. */
+function clampNum(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
+function parseFirstFloat(raw?: string): number | null {
+  if (!raw) return null;
+  const m = /-?\d+(?:\.\d+)?/.exec(raw);
+  if (!m) return null;
+  const n = Number(m[0]);
+  return Number.isFinite(n) ? n : null;
+}
+
+function parseClockMinutes(raw?: string): number | null {
+  if (!raw) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(raw.trim());
+  if (!m) return null;
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  return hh * 60 + mm;
+}
+
+function groupManualLogsByDay(astronautId: string): Map<number, ManualLogEntry[]> {
+  const map = new Map<number, ManualLogEntry[]>();
+  const all = loadManualLogs();
+  // Traverse oldest -> newest so latest submission for a day overrides earlier ones cleanly.
+  for (let i = all.length - 1; i >= 0; i--) {
+    const entry = all[i];
+    if (entry.astronaut_id !== astronautId) continue;
+    const day = Number(entry.mission_day);
+    if (!Number.isFinite(day)) continue;
+    const list = map.get(day);
+    if (list) list.push(entry);
+    else map.set(day, [entry]);
+  }
+  return map;
+}
+
+function applyEntriesToRecord(base: DailyRecordRow, entries: ManualLogEntry[] | undefined): DailyRecordRow {
+  if (!entries || entries.length === 0) return base;
+  const rec: DailyRecordRow = { ...base };
+  let applied = false;
+
+  for (const entry of entries) {
+    const f = entry.fields || {};
+    if (entry.screen === "Camera Check (rPPG)") {
+      const src = (f["Source"] || "").toLowerCase();
+      if (src === "simulated") continue;
+      const rhr = parseFirstFloat(f["Resting HR"]);
+      const sq = parseFirstFloat(f["Signal quality"]);
+      if (rhr != null && rhr >= 35 && rhr <= 220 && (sq == null || sq >= 0.5)) {
+        rec.rhr_bpm = Math.round(rhr);
+        if (sq != null) rec.signal_quality = clampNum(sq, 0, 1);
+        rec.source = "camera";
+        applied = true;
+      }
+      continue;
+    }
+
+    if (entry.screen === "Wearable Sync" || entry.screen === "BLE Sensor") {
+      const rhr = parseFirstFloat(f["Resting HR"]);
+      if (rhr != null && rhr >= 30 && rhr <= 240) rec.rhr_bpm = Math.round(rhr);
+      const hrvMetric = (f["HRV metric"] || "").toLowerCase();
+      const hrvRmssd = parseFirstFloat(f["HRV (RMSSD)"]);
+      if (hrvRmssd != null && hrvRmssd >= 5 && hrvRmssd <= 250 && hrvMetric !== "sdnn") {
+        rec.hrv_rmssd_ms = Number(hrvRmssd.toFixed(1));
+      }
+      const sleepH = parseFirstFloat(f["Sleep hours"]);
+      if (sleepH != null && sleepH >= 0 && sleepH <= 18) rec.sleep_hours = Number(sleepH.toFixed(1));
+      const spo2 = parseFirstFloat(f["SpO2"]);
+      if (spo2 != null && spo2 >= 50 && spo2 <= 100) rec.spo2_pct = Number(spo2.toFixed(1));
+      const bpMatch = /(\d{2,3})\s*\/\s*(\d{2,3})/.exec(f["Blood pressure"] || "");
+      if (bpMatch) {
+        rec.sbp_mmhg = Number(bpMatch[1]);
+        rec.dbp_mmhg = Number(bpMatch[2]);
+      }
+      const temp = parseFirstFloat(f["Body temperature"]);
+      if (temp != null && temp >= 34 && temp <= 43) rec.temp_c = Number(temp.toFixed(1));
+      const ex = parseFirstFloat(f["Exercise"]);
+      if (ex != null && ex >= 0 && ex <= 360) rec.exercise_min = Math.round(ex);
+      const sq = parseFirstFloat(f["Signal quality"]);
+      if (sq != null) rec.signal_quality = clampNum(sq, 0, 1);
+      else rec.signal_quality = Math.max(rec.signal_quality, 0.94);
+      rec.source = "wearable";
+      applied = true;
+      continue;
+    }
+
+    if (entry.screen.startsWith("LogVitals")) {
+      const rhr = parseFirstFloat(f["Resting heart rate"]);
+      if (rhr != null && rhr >= 30 && rhr <= 240) rec.rhr_bpm = Math.round(rhr);
+      const bpMatch = /(\d{2,3})\s*\/\s*(\d{2,3})/.exec(f["Blood pressure"] || "");
+      if (bpMatch) {
+        rec.sbp_mmhg = Number(bpMatch[1]);
+        rec.dbp_mmhg = Number(bpMatch[2]);
+      }
+      const temp = parseFirstFloat(f["Body temperature"]);
+      if (temp != null && temp >= 34 && temp <= 43) rec.temp_c = Number(temp.toFixed(1));
+      if (typeof f["Tags"] === "string") {
+        const cleaned = f["Tags"]
+          .split(",")
+          .map((t) => t.trim())
+          .filter((t) => t && t.toLowerCase() !== "none");
+        rec.symptoms = cleaned.join(";");
+      }
+      rec.signal_quality = Math.max(rec.signal_quality, 0.92);
+      rec.source = "manual";
+      applied = true;
+    } else if (entry.screen === "LogSleep") {
+      let hours = parseFirstFloat(f["Hours slept"]);
+      if (hours == null) {
+        const bed = parseClockMinutes(f["Bedtime"]);
+        const wake = parseClockMinutes(f["Wake time"]);
+        if (bed != null && wake != null) {
+          hours = ((wake - bed + 1440) % 1440) / 60;
+        }
+      }
+      if (hours != null && hours >= 0 && hours <= 18) rec.sleep_hours = Number(hours.toFixed(1));
+      const rating = /([1-5])\s*\/\s*5/.exec(f["Rating"] || "");
+      if (rating) rec.sleep_quality_1to5 = Number(rating[1]);
+      rec.source = "manual";
+      applied = true;
+    } else if (entry.screen === "LogEnvironment" || entry.screen === "LogEnvironmentRadiation") {
+      const rad = parseFirstFloat(f["Radiation dose (dosimeter)"] || f["Personal dosimeter reading"]);
+      if (rad != null && rad >= 0 && rad <= 500) rec.radiation_msv = Number(rad.toFixed(2));
+      rec.source = "manual";
+      applied = true;
+    } else if (entry.screen === "LogEnvironmentGravity") {
+      const dur = parseFirstFloat(f["Duration"]);
+      if (dur != null && dur >= 0 && dur <= 360) {
+        const tagText = (f["Tags"] || "").toLowerCase();
+        const isCardioOnly = (tagText.includes("treadmill") || tagText.includes("cycle")) && !tagText.includes("ared");
+        if (!isCardioOnly) {
+          rec.resistance_min = Math.round(dur);
+        }
+        rec.exercise_min = Math.max(rec.exercise_min, Math.round(dur));
+      }
+      rec.source = "manual";
+      applied = true;
+    } else if (entry.screen === "LogMindfulness") {
+      const rating = /([1-5])\s*\/\s*5/.exec(f["Rating"] || "");
+      if (rating) rec.mood_1to5 = Number(rating[1]);
+      const mins = parseFirstFloat(f["Minutes of practice"]);
+      if (mins != null && mins >= 10) {
+        rec.eda_mean_us = Number(Math.max(1.2, rec.eda_mean_us * 0.92).toFixed(2));
+      }
+      rec.source = "manual";
+      applied = true;
+    } else if (entry.screen === "LogNutrition") {
+      rec.source = "manual";
+      applied = true;
+    }
+  }
+
+  return applied ? rec : base;
+}
+
+function levelFromScore(score: number): RiskLevel {
+  if (score > 70) return "act";
+  if (score >= 40) return "watch";
+  return "normal";
+}
+
+function recomputeEngineFromRecord(
+  baseEngine: EngineDayOutput,
+  baseRec: DailyRecordRow | undefined,
+  rec: DailyRecordRow | undefined,
+): EngineDayOutput {
+  if (!rec || !baseRec || (rec.source !== "manual" && rec.source !== "camera" && rec.source !== "wearable")) {
+    return baseEngine;
+  }
+
+  const nextZ: Record<string, number> = { ...baseEngine.z };
+  const recordLookup: Record<string, number> = {
+    rhr_bpm: rec.rhr_bpm,
+    hrv_rmssd_ms: rec.hrv_rmssd_ms,
+    sleep_hours: rec.sleep_hours,
+    sleep_quality_1to5: rec.sleep_quality_1to5,
+    eda_mean_us: rec.eda_mean_us,
+    spo2_pct: rec.spo2_pct,
+    sbp_mmhg: rec.sbp_mmhg,
+    dbp_mmhg: rec.dbp_mmhg,
+    temp_c: rec.temp_c,
+    exercise_min: rec.exercise_min,
+    resistance_min: rec.resistance_min,
+    radiation_msv: rec.radiation_msv,
+    mood_1to5: rec.mood_1to5,
+  };
+  for (const [metric, stats] of Object.entries(baseEngine.baseline)) {
+    const val = recordLookup[metric];
+    if (typeof val === "number" && Number.isFinite(val)) {
+      const sd = Math.max(Number(stats.sd) || 1, 1e-3);
+      nextZ[metric] = Number(((val - Number(stats.mean)) / sd).toFixed(2));
+    }
+  }
+
+  // Exact rules formulas from engine/analysis.py
+  const hrvComp = clampNum(28 + -(nextZ.hrv_rmssd_ms ?? 0) * 20, 0, 100);
+  const rhrComp = clampNum(28 + Math.min(nextZ.rhr_bpm ?? 0, 5) * 14, 0, 100);
+  const edaComp = clampNum(28 + (nextZ.eda_mean_us ?? 0) * 16, 0, 100);
+  const moodComp = clampNum(((5 - rec.mood_1to5) / 4) * 100, 0, 100);
+  const nextStress = Math.round(clampNum(0.5 * hrvComp + 0.2 * rhrComp + 0.15 * edaComp + 0.15 * moodComp, 0, 100));
+
+  let durFromZ = 78 + clampNum(nextZ.sleep_hours ?? 0, -4.5, 2) * 14;
+  if (rec.sleep_hours < 5.5) durFromZ -= (5.5 - rec.sleep_hours) * 8;
+  const durComp = clampNum(durFromZ, 0, 100);
+  const qualComp = clampNum(((rec.sleep_quality_1to5 - 1) / 4) * 100, 0, 100);
+  const nextSleep = Math.round(clampNum(0.65 * durComp + 0.35 * qualComp, 0, 100));
+
+  const sleepDelta = (baseEngine.sleep_score - nextSleep) * 0.35;
+  const stressDelta = nextStress - baseEngine.stress_score;
+  const rhrDelta = clampNum(((nextZ.rhr_bpm ?? 0) - (baseEngine.z.rhr_bpm ?? 0)) * 8, -12, 22);
+  const radDelta = clampNum(((nextZ.radiation_msv ?? 0) - (baseEngine.z.radiation_msv ?? 0)) * 6, -8, 18);
+  const symHad = Boolean(baseRec.symptoms && baseRec.symptoms.trim());
+  const symNow = Boolean(rec.symptoms && rec.symptoms.trim());
+  const symDelta = !symHad && symNow ? 18 : symHad && !symNow ? -15 : 0;
+  const feverDelta = rec.temp_c >= 38.0 ? 15 : rec.temp_c <= 37.3 && baseRec.temp_c >= 38.0 ? -12 : 0;
+  const resDelta = clampNum((baseRec.resistance_min - rec.resistance_min) * 0.45, -18, 25);
+  const exDelta = clampNum((baseRec.exercise_min - rec.exercise_min) * 0.35, -15, 22);
+
+  const immuneScore = Math.round(clampNum(baseEngine.risks.immune.score + sleepDelta + stressDelta * 0.28 + rhrDelta + radDelta + symDelta + feverDelta, 0, 100));
+  const muscScore = Math.round(clampNum(baseEngine.risks.musculoskeletal.score + resDelta + stressDelta * 0.2 + radDelta * 0.6, 0, 100));
+  const cardioScore = Math.round(clampNum(baseEngine.risks.cardio.score + exDelta + stressDelta * 0.25 + rhrDelta * 0.7 + radDelta * 0.6, 0, 100));
+
+  let dqStatus = baseEngine.data_quality.status;
+  const dqReasons = [...baseEngine.data_quality.reasons];
+  if (rec.rhr_bpm > 180 || rec.rhr_bpm < 35) {
+    dqStatus = "check_device";
+    if (!dqReasons.some((r) => r.includes("implausible"))) {
+      dqReasons.unshift(`Entered RHR (${rec.rhr_bpm} bpm) outside plausible resting range`);
+    }
+  } else if (rec.spo2_pct < 90 || rec.temp_c >= 39.0) {
+    dqStatus = "act_now";
+  } else if (symNow && dqStatus === "ok") {
+    dqStatus = "check_yourself";
+  }
+
+  return {
+    ...baseEngine,
+    stress_score: nextStress,
+    sleep_score: nextSleep,
+    z: nextZ,
+    risks: {
+      immune: { ...baseEngine.risks.immune, score: immuneScore, level: levelFromScore(immuneScore) },
+      musculoskeletal: {
+        ...baseEngine.risks.musculoskeletal,
+        score: muscScore,
+        level: levelFromScore(muscScore),
+      },
+      cardio: { ...baseEngine.risks.cardio, score: cardioScore, level: levelFromScore(cardioScore) },
+    },
+    data_quality: {
+      ...baseEngine.data_quality,
+      status: dqStatus,
+      reasons: dqReasons,
+    },
+    flags: {
+      infection_early_warning:
+        baseEngine.flags.infection_early_warning ||
+        ((nextZ.rhr_bpm ?? 0) >= 2.0 && rec.rhr_bpm <= 180 && rec.temp_c >= 37.6),
+    },
+    labels: rec.source === "manual" ? ["Manual entry"] : rec.source === "wearable" ? ["Wearable sync"] : ["Camera rPPG"],
+  };
+}
+
+/** Looks up the engine output for a specific astronaut and mission day (including user log overrides). */
 export function getEngineDay(
   bundle: BoopsBundle | null,
   astronautId: string,
   missionDay: number,
 ): EngineDayOutput | null {
   if (!bundle) return null;
-  return (
+  const baseEngine =
     bundle.engineOutput.find(
       (item) => item.astronaut_id === astronautId && Number(item.mission_day) === Number(missionDay),
-    ) ?? null
+    ) ?? null;
+  if (!baseEngine) return null;
+  const entries = groupManualLogsByDay(astronautId).get(Number(missionDay));
+  if (!entries || entries.length === 0) return baseEngine;
+  const baseRec = bundle.dailyRecords.find(
+    (row) => row.astronaut_id === astronautId && Number(row.mission_day) === Number(missionDay),
   );
+  if (!baseRec) return baseEngine;
+  const nextRec = applyEntriesToRecord(baseRec, entries);
+  return recomputeEngineFromRecord(baseEngine, baseRec, nextRec);
 }
 
-/** Looks up the daily record row for a specific astronaut and mission day. */
+/** Looks up the daily record row for a specific astronaut and mission day (including user log overrides). */
 export function getDailyRecord(
   bundle: BoopsBundle | null,
   astronautId: string,
   missionDay: number,
 ): DailyRecordRow | null {
   if (!bundle) return null;
-  return (
+  const base =
     bundle.dailyRecords.find(
       (row) => row.astronaut_id === astronautId && Number(row.mission_day) === Number(missionDay),
-    ) ?? null
-  );
+    ) ?? null;
+  if (!base) return null;
+  const entries = groupManualLogsByDay(astronautId).get(Number(missionDay));
+  return applyEntriesToRecord(base, entries);
 }
 
-/** Returns paired daily records + engine outputs over [startDay, endDay]. */
+/** Returns paired daily records + engine outputs over [startDay, endDay] (with user log overrides). */
 export function getRangeSeries(
   bundle: BoopsBundle | null,
   astronautId: string,
@@ -611,16 +985,28 @@ export function getRangeSeries(
   endDay: number,
 ): Array<{ record: DailyRecordRow | undefined; engine: EngineDayOutput }> {
   if (!bundle) return [];
+  const logMap = groupManualLogsByDay(astronautId);
+  const baseRecMap = new Map<number, DailyRecordRow>();
   const recMap = new Map<number, DailyRecordRow>();
   for (const r of bundle.dailyRecords) {
     if (r.astronaut_id === astronautId && r.mission_day >= startDay && r.mission_day <= endDay) {
-      recMap.set(Number(r.mission_day), r);
+      const d = Number(r.mission_day);
+      baseRecMap.set(d, r);
+      recMap.set(d, applyEntriesToRecord(r, logMap.get(d)));
     }
   }
   return bundle.engineOutput
     .filter((e) => e.astronaut_id === astronautId && e.mission_day >= startDay && e.mission_day <= endDay)
     .sort((a, b) => a.mission_day - b.mission_day)
-    .map((engine) => ({ record: recMap.get(Number(engine.mission_day)), engine }));
+    .map((engine) => {
+      const d = Number(engine.mission_day);
+      const baseRec = baseRecMap.get(d);
+      const rec = recMap.get(d);
+      return {
+        record: rec,
+        engine: recomputeEngineFromRecord(engine, baseRec, rec),
+      };
+    });
 }
 
 /** Looks up a source citation by source_id from knowledge/sources.json. */
@@ -631,20 +1017,31 @@ export function getSourceCitation(bundle: BoopsBundle | null, sourceId: string):
 
 /** Returns the crew profile for a given astronaut ID. */
 export function getCrewProfile(astronautId: string): CrewProfile {
+  if (getDataMode() === "mine") {
+    const personal = loadPersonalProfile();
+    return {
+      ...CREW_PROFILES[0],
+      id: "A1",
+      name: personal?.name || "You",
+      role: personal?.role || "Crew member",
+    };
+  }
   return CREW_PROFILES.find((c) => c.id === astronautId) ?? CREW_PROFILES[0];
 }
 
-/** Computes cumulative radiation dose through missionDay (simulated baseline for demo). */
+/** Computes cumulative radiation dose through missionDay (including user dosimeter overrides). */
 export function getCumulativeRadiation(
   bundle: BoopsBundle | null,
   astronautId: string,
   missionDay: number,
 ): number {
   if (!bundle) return 0;
+  const logMap = groupManualLogsByDay(astronautId);
   let total = 0;
   for (const row of bundle.dailyRecords) {
     if (row.astronaut_id === astronautId && row.mission_day <= missionDay) {
-      total += Number(row.radiation_msv) || 0;
+      const effective = applyEntriesToRecord(row, logMap.get(Number(row.mission_day)));
+      total += Number(effective.radiation_msv) || 0;
     }
   }
   return Math.round(total * 10) / 10;
@@ -669,6 +1066,7 @@ export function buildExportPayload(
   };
   rows: Array<Record<string, unknown>>;
 } {
+  const debugMode = isDebugUiMode();
   const series = getRangeSeries(bundle, astronautId, startDay, endDay);
   const rows: Array<Record<string, unknown>> = [];
 
@@ -678,30 +1076,49 @@ export function buildExportPayload(
       engine.data_quality.status === "act_now" ||
       (record ? record.radiation_msv >= 1.5 : false);
 
-    if (!sharing.daily_summary && !sharing.raw_data && !isEmergencyDay) {
+    // Crew-first privacy: each risk domain is shared only when its own
+    // "Share with mission control" toggle is on (or on an emergency day).
+    const riskShared = (k: "immune" | "musculoskeletal" | "cardio") =>
+      isEmergencyDay || Boolean(sharing.risk_detail_share?.[k]);
+    const anyRiskShared = riskShared("immune") || riskShared("musculoskeletal") || riskShared("cardio");
+
+    if (!sharing.daily_summary && !sharing.raw_data && !anyRiskShared && !isEmergencyDay) {
       continue;
     }
+
+    const rowLabels =
+      record?.source === "manual" || record?.source === "camera" || record?.source === "wearable"
+        ? engine.labels
+        : debugMode
+          ? engine.labels
+          : ["On-device sync"];
 
     const row: Record<string, unknown> = {
       astronaut_id: engine.astronaut_id,
       mission_day: engine.mission_day,
       date: record?.date ?? "",
-      labels: engine.labels.join(";"),
+      labels: rowLabels.join(";"),
       is_emergency_event: isEmergencyDay,
     };
 
     if (sharing.daily_summary || isEmergencyDay) {
       row.stress_score = engine.stress_score;
       row.sleep_score = engine.sleep_score;
-      row.immune_level = engine.risks.immune.level;
-      row.immune_score = engine.risks.immune.score;
-      row.musculoskeletal_level = engine.risks.musculoskeletal.level;
-      row.musculoskeletal_score = engine.risks.musculoskeletal.score;
-      row.cardio_level = engine.risks.cardio.level;
-      row.cardio_score = engine.risks.cardio.score;
       row.data_quality_status = engine.data_quality.status;
       row.infection_early_warning = engine.flags.infection_early_warning;
       row.top_action = engine.actions[0]?.text ?? "";
+    }
+    if (riskShared("immune")) {
+      row.immune_level = engine.risks.immune.level;
+      row.immune_score = engine.risks.immune.score;
+    }
+    if (riskShared("musculoskeletal")) {
+      row.musculoskeletal_level = engine.risks.musculoskeletal.level;
+      row.musculoskeletal_score = engine.risks.musculoskeletal.score;
+    }
+    if (riskShared("cardio")) {
+      row.cardio_level = engine.risks.cardio.level;
+      row.cardio_score = engine.risks.cardio.score;
     }
 
     if (sharing.raw_data && record) {
@@ -729,13 +1146,15 @@ export function buildExportPayload(
 
   return {
     metadata: {
-      app: "B.O.O.P.S. (Biobehavioral Observation & Offline Predictive System)",
+      app: "BOOPS (Biobehavioral Observation & Offline Predictive System)",
       astronaut_id: astronautId,
       start_day: startDay,
       end_day: endDay,
       sharing_settings: sharing,
-      disclaimer: "Prototype · Not a medical device · All sample telemetry labeled Simulated",
-      labels: ["Simulated"],
+      disclaimer: debugMode
+        ? "Prototype · Not a medical device · All sample telemetry labeled Simulated"
+        : "Prototype · Not a medical device · Offline crew export",
+      labels: debugMode ? ["Simulated"] : ["On-device"],
     },
     rows,
   };
@@ -746,10 +1165,26 @@ export function formatExportCsv(rows: Array<Record<string, unknown>>): string {
   if (rows.length === 0) {
     return "astronaut_id,mission_day,notice\n,,No shareable rows for selected sharing toggles\n";
   }
-  const headers = Object.keys(rows[0]);
+  // Ordered union of every row's keys: rows can have different columns
+  // (raw-only days vs emergency days), and none may be dropped.
+  const headers: string[] = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    for (const k of Object.keys(r)) {
+      if (!seen.has(k)) {
+        seen.add(k);
+        headers.push(k);
+      }
+    }
+  }
   const esc = (val: unknown) => {
-    const str = val == null ? "" : String(val);
-    return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+    let str = val == null ? "" : String(val);
+    // Spreadsheet formula injection: text starting with = + - @ tab or CR is
+    // run as a formula by Excel / Sheets. Prefix it with ' (numbers stay as is).
+    if (typeof val === "string" && /^[=+\-@\t\r]/.test(str) && !/^-?\d+(\.\d+)?$/.test(str)) {
+      str = `'${str}`;
+    }
+    return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
   };
   const lines = [headers.join(",")];
   for (const r of rows) {
@@ -758,8 +1193,158 @@ export function formatExportCsv(rows: Array<Record<string, unknown>>): string {
   return lines.join("\n") + "\n";
 }
 
-/** Triggers an offline browser Blob download without any network call. */
+/** Persists synced Health Connect / Apple HealthKit records into the active astronaut's offline logs. */
+export function ingestWearableSyncRecords(
+  astronautId: string,
+  missionDay: number,
+  provider: string,
+  records: HealthSyncRecord[],
+): number {
+  if (!Array.isArray(records) || records.length === 0) return 0;
+  const sorted = [...records].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const total = sorted.length;
+  let savedCount = 0;
+
+  sorted.forEach((rec, idx) => {
+    const offset = total - 1 - idx;
+    const targetDay = Math.max(1, Math.min(180, Math.round(missionDay) - offset));
+    const fields: Record<string, string> = {
+      Provider: provider === "apple_healthkit" ? "Apple HealthKit" : provider === "health_connect" ? "Health Connect" : provider,
+      Date: rec.date,
+      "Signal quality": String(rec.signal_quality ?? 0.95),
+    };
+    if (typeof rec.rhr_bpm === "number" && Number.isFinite(rec.rhr_bpm)) {
+      fields["Resting HR"] = `${Math.round(rec.rhr_bpm)} bpm`;
+    }
+    if (typeof rec.hrv_rmssd_ms === "number" && Number.isFinite(rec.hrv_rmssd_ms)) {
+      if (rec.hrv_metric === "sdnn") {
+        fields["HRV (SDNN)"] = `${rec.hrv_rmssd_ms.toFixed(1)} ms`;
+        fields["HRV metric"] = "sdnn";
+      } else {
+        fields["HRV (RMSSD)"] = `${rec.hrv_rmssd_ms.toFixed(1)} ms`;
+        fields["HRV metric"] = "rmssd";
+      }
+    }
+    if (typeof rec.sleep_hours === "number" && Number.isFinite(rec.sleep_hours)) {
+      fields["Sleep hours"] = `${rec.sleep_hours.toFixed(1)} h`;
+    }
+    if (typeof rec.spo2_pct === "number" && Number.isFinite(rec.spo2_pct)) {
+      fields["SpO2"] = `${rec.spo2_pct.toFixed(1)} %`;
+    }
+    if (typeof rec.sbp_mmhg === "number" && typeof rec.dbp_mmhg === "number") {
+      fields["Blood pressure"] = `${Math.round(rec.sbp_mmhg)}/${Math.round(rec.dbp_mmhg)} mmHg`;
+    }
+    if (typeof rec.temp_c === "number" && Number.isFinite(rec.temp_c)) {
+      fields["Body temperature"] = `${rec.temp_c.toFixed(1)} °C`;
+    }
+    if (typeof rec.exercise_min === "number" && Number.isFinite(rec.exercise_min)) {
+      fields["Exercise"] = `${Math.round(rec.exercise_min)} min`;
+    }
+    if (Object.keys(fields).length <= 3) return;
+    updateManualLog({
+      id: `wearable-${provider}-${astronautId}-${rec.date}`,
+      astronaut_id: astronautId,
+      mission_day: targetDay,
+      screen: "Wearable Sync",
+      fields,
+      saved_at: new Date().toISOString().slice(0, 19).replace("T", " ") + " UTC",
+    });
+    savedCount += 1;
+  });
+
+  return savedCount;
+}
+
+/** Persists a live BLE sensor reading into the active astronaut's offline logs. */
+export function ingestBleReading(
+  astronautId: string,
+  missionDay: number,
+  reading: BleReading,
+): void {
+  const fields: Record<string, string> = {
+    Device: reading.deviceName || reading.deviceId,
+    "Signal quality": String(reading.signal_quality ?? 0.94),
+  };
+  if (typeof reading.rhr_bpm === "number" && Number.isFinite(reading.rhr_bpm)) {
+    fields["Resting HR"] = `${Math.round(reading.rhr_bpm)} bpm`;
+  }
+  if (typeof reading.hrv_rmssd_ms === "number" && Number.isFinite(reading.hrv_rmssd_ms)) {
+    fields["HRV (RMSSD)"] = `${reading.hrv_rmssd_ms.toFixed(1)} ms`;
+    fields["HRV metric"] = "rmssd";
+  }
+  if (typeof reading.spo2_pct === "number" && Number.isFinite(reading.spo2_pct)) {
+    fields["SpO2"] = `${reading.spo2_pct.toFixed(1)} %`;
+  }
+  if (typeof reading.sbp_mmhg === "number" && typeof reading.dbp_mmhg === "number") {
+    fields["Blood pressure"] = `${Math.round(reading.sbp_mmhg)}/${Math.round(reading.dbp_mmhg)} mmHg`;
+  }
+  if (typeof reading.temp_c === "number" && Number.isFinite(reading.temp_c)) {
+    fields["Body temperature"] = `${reading.temp_c.toFixed(1)} °C`;
+  }
+  if (typeof reading.batteryPct === "number" && Number.isFinite(reading.batteryPct)) {
+    fields["Battery"] = `${Math.round(reading.batteryPct)}%`;
+  }
+
+  appendManualLog({
+    astronaut_id: astronautId,
+    mission_day: missionDay,
+    screen: "BLE Sensor",
+    fields,
+    saved_at: new Date().toISOString().slice(0, 19).replace("T", " ") + " UTC",
+  });
+}
+
+// ---- Backup / restore of everything BOOPS keeps in this browser ----
+const BACKUP_KEY_RE = /^(boops|ahm\.)/;
+
+/** JSON text with every BOOPS localStorage entry (demo and personal). */
+export function buildLocalBackup(): string {
+  const data: Record<string, string> = {};
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && BACKUP_KEY_RE.test(key)) data[key] = window.localStorage.getItem(key) ?? "";
+    }
+  } catch {
+    // Storage blocked: an empty backup is still valid JSON.
+  }
+  return JSON.stringify({ app: "BOOPS", backup_version: 1, created_utc: new Date().toISOString(), data }, null, 2);
+}
+
+/**
+ * Validates and restores a backup made by buildLocalBackup(). Only BOOPS keys with
+ * string values are written; anything else is rejected. Returns the number restored.
+ */
+export function restoreLocalBackup(text: string): number {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error("This file is not valid JSON.");
+  }
+  const obj = parsed as { app?: unknown; backup_version?: unknown; data?: unknown };
+  if (!obj || typeof obj !== "object" || obj.app !== "BOOPS" || obj.backup_version !== 1) {
+    throw new Error("This is not a BOOPS backup file.");
+  }
+  if (!obj.data || typeof obj.data !== "object" || Array.isArray(obj.data)) {
+    throw new Error("The backup has no data section.");
+  }
+  const entries = Object.entries(obj.data as Record<string, unknown>);
+  for (const [key, value] of entries) {
+    if (!BACKUP_KEY_RE.test(key) || typeof value !== "string") {
+      throw new Error(`Unexpected entry in backup: ${key.slice(0, 40)}`);
+    }
+  }
+  for (const [key, value] of entries) window.localStorage.setItem(key, value as string);
+  return entries.length;
+}
+
+/** Triggers an offline export via Android/Apple native file-saver bridge or browser Blob download. */
 export function downloadTextFile(filename: string, content: string, mimeType: string): boolean {
+  const nativeSaved = saveFileWithNativeBridge(filename, content, mimeType);
+  if (nativeSaved !== null) {
+    return nativeSaved;
+  }
   try {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);

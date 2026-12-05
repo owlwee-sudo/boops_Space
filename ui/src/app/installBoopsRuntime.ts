@@ -1,15 +1,26 @@
 /**
- * Connects B.O.O.P.S. offline data loading, overlays, and DOM binding hooks into App.ts
+ * Connects BOOPS offline data loading, overlays, and DOM binding hooks into App.ts
  * without requiring edits to generated Figma screen files.
  */
 
 import type { ScreenId } from "../screens";
 import { createBoopsOverlays } from "../components/BoopsOverlays";
+import { showWelcome } from "../components/Welcome";
+import {
+  type DataMode,
+  getDataMode,
+  getRequestedDataMode,
+  getStoredDataMode,
+  hasCompletedWelcome,
+  loadPersonalProfile,
+  setDataMode,
+} from "../services/dataMode";
 import {
   type BoopsBundle,
   type SharingSettings,
   loadBoopsBundle,
   loadSelectedContext,
+  loadManualLogs,
   loadSharingSettings,
   saveSelectedContext,
   saveSharingSettings,
@@ -26,17 +37,68 @@ export interface BoopsHostBridge {
 
 export interface BoopsRuntimeInstance {
   enhanceArtboard: (artboard: HTMLElement, screenId: ScreenId) => void;
+  closeTopOverlay: () => boolean;
 }
 
-/** Installs B.O.O.P.S. controls onto the Figma app host and returns per-screen binding hooks. */
+/** Installs BOOPS controls onto the Figma app host and returns per-screen binding hooks. */
 export function installBoopsRuntime(host: BoopsHostBridge): BoopsRuntimeInstance {
+  // ---- Demo vs My data ----
+  // The landing page may pass ?data=demo|mine. Apply it, then drop it from the URL.
+  const requestedMode = getRequestedDataMode();
+  const needsProfile = requestedMode === "mine" && !loadPersonalProfile();
+  if (requestedMode && requestedMode !== getStoredDataMode() && !needsProfile) {
+    setDataMode(requestedMode);
+  }
+  if (requestedMode) {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("data");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch {
+      // Ignore history errors in restricted WebViews.
+    }
+  }
+  const renderedMode: DataMode = getDataMode();
+  document.documentElement.dataset.boopsData = renderedMode;
+  if (renderedMode === "mine") {
+    // Personal logs live only in this browser: ask it not to evict them under storage pressure.
+    void navigator.storage?.persist?.().catch(() => undefined);
+  }
+
+  /** Reloads when the data mode changed, because the bundle and context depend on it. */
+  const applyModeChoice = (mode: DataMode) => {
+    if (mode === renderedMode) return;
+    // Keep other query params (e.g. ?mode=debug); only the screen goes back to Home.
+    window.location.replace(
+      window.location.pathname + window.location.search + window.location.hash.replace(/screen=[^&]*/, "screen=HealthHome"),
+    );
+  };
+  const openDataChoice = () =>
+    showWelcome({ startAtChoice: true, dismissible: true, preselected: getDataMode(), onDone: applyModeChoice });
+
+  if (!hasCompletedWelcome()) {
+    showWelcome({ preselected: requestedMode, onDone: applyModeChoice });
+  } else if (needsProfile) {
+    showWelcome({ startAtChoice: true, dismissible: true, preselected: "mine", onDone: applyModeChoice });
+  }
+
+  /** "My data" keeps protocols, tool guides and sources but never the simulated crew readings. */
+  const forMode = (data: BoopsBundle | null): BoopsBundle | null =>
+    data && renderedMode === "mine" ? { ...data, engineOutput: [], dailyRecords: [], events: [] } : data;
+
+  const countLoggedDays = (astronautId: string) =>
+    new Set(loadManualLogs().filter((e) => e.astronaut_id === astronautId).map((e) => e.mission_day)).size;
+
   const win = window as unknown as { BOOPS_DATA?: BoopsBundle };
-  let bundle: BoopsBundle | null =
-    win.BOOPS_DATA && Array.isArray(win.BOOPS_DATA.engineOutput) ? win.BOOPS_DATA : null;
+  let bundle: BoopsBundle | null = forMode(
+    win.BOOPS_DATA && Array.isArray(win.BOOPS_DATA.engineOutput) ? win.BOOPS_DATA : null,
+  );
 
   let context = loadSelectedContext();
   let sharing: SharingSettings = loadSharingSettings();
-  let activeEmergencyId = "solar_radiation_storm";
+  // Empty until a protocol is opened; the Emergency screens fall back to the
+  // hash "&id=" or their own default, so "#screen=EmergencyFainting" works on reload.
+  let activeEmergencyId = "";
   let emergencyPatientId: "A1" | "A2" | "A3" = context.astronautId;
 
   const overlays = createBoopsOverlays({
@@ -78,8 +140,15 @@ export function installBoopsRuntime(host: BoopsHostBridge): BoopsRuntimeInstance
       );
       host.renderActiveScreen();
     },
-    onOpenEmergency: () => {
-      host.setScreen("EmergencyHub");
+    onOpenSettings: () => host.setScreen("SettingsProfile"),
+    onSwitchData: openDataChoice,
+    onDataIngested: () => {
+      overlays.updateBar();
+      host.renderActiveScreen();
+    },
+    onUiModeChange: () => {
+      overlays.updateBar();
+      host.renderActiveScreen();
     },
     onToast: (msg) => host.showToast(msg),
   });
@@ -97,12 +166,12 @@ export function installBoopsRuntime(host: BoopsHostBridge): BoopsRuntimeInstance
     host.stage.prepend(overlays.topbar);
     host.stage.append(overlays.footer);
   }
-  document.body.append(overlays.drawerBackdrop, overlays.exportBackdrop);
+  document.body.append(overlays.drawerBackdrop, overlays.exportBackdrop, overlays.deviceHubBackdrop);
   overlays.updateBar();
 
   void loadBoopsBundle().then((loaded) => {
     if (!loaded) return;
-    bundle = loaded;
+    bundle = forMode(loaded);
     overlays.updateBar();
     host.renderActiveScreen();
   });
@@ -144,12 +213,19 @@ export function installBoopsRuntime(host: BoopsHostBridge): BoopsRuntimeInstance
       host.renderActiveScreen();
     },
     openToolGuide: (guideId) => overlays.openDrawer(guideId),
+    openDeviceHub: (tab) => overlays.openDeviceHub(tab),
     openCameraCheck: (simulated = false) => overlays.openCameraCheck(simulated),
     openEmergencyProtocol: (protocolId) => {
       activeEmergencyId = protocolId;
       const targetScreen: ScreenId =
         protocolId === "solar_radiation_storm" ? "EmergencySolarRadiationStorm" : "EmergencyFainting";
       host.setScreen(targetScreen);
+      // Keep the protocol in the URL so reload / share opens the same one.
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}#screen=${targetScreen}&id=${encodeURIComponent(protocolId)}`,
+      );
     },
     openRiskScreen: (riskKey) => {
       const target: ScreenId =
@@ -160,16 +236,28 @@ export function installBoopsRuntime(host: BoopsHostBridge): BoopsRuntimeInstance
             : "HealthRiskDetailHeart";
       host.setScreen(target);
     },
+    setDay: (missionDay) => {
+      const clamped = Math.max(1, Math.min(180, Math.round(missionDay)));
+      context = { astronautId: context.astronautId, missionDay: clamped };
+      saveSelectedContext(context);
+      overlays.updateBar();
+      host.renderActiveScreen();
+    },
     navigateScreen: (targetScreen) => host.setScreen(targetScreen),
     reRenderScreen: () => host.renderActiveScreen(),
     showToast: (msg) => host.showToast(msg),
+    dataMode: renderedMode,
+    loggedDays: renderedMode === "mine" ? countLoggedDays(context.astronautId) : 0,
+    onTryDemo: openDataChoice,
   });
 
   return {
     enhanceArtboard(artboard: HTMLElement, screenId: ScreenId) {
       applyBoopsBindings(artboard, screenId, bundle, getStateObj());
+      overlays.mountScreenControls(artboard, screenId);
       overlays.updateBar();
     },
+    closeTopOverlay: () => overlays.closeTopOverlay(),
   };
 }
 

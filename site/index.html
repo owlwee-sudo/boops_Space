@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BOOPS: Offline Astronaut Health Monitoring &amp; Early Warnings</title>
+  <meta
+    name="description"
+    content="BOOPS warns astronauts early about immune, bone and heart risk by comparing wearable, sleep and radiation data with their own baseline. Works fully offline."
+  />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="https://boops.owlwee.co/" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="author" content="BOOPS team" />
+
+  <!-- Social cards (Open Graph is also read by Slack, Discord, LinkedIn and iMessage) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BOOPS" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:url" content="https://boops.owlwee.co/" />
+  <meta property="og:title" content="BOOPS: crew health warnings that work without Earth" />
+  <meta property="og:description" content="An offline app that warns astronauts about immune, bone and muscle, and heart risk from their own in-flight baseline. NASA Space Apps Challenge 2026 prototype." />
+  <meta property="og:image" content="https://boops.owlwee.co/assets/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="BOOPS crew app on Day 97 (Simulated): immune risk Act at 88 out of 100, a 30-day trend, why it matters and how to fix it." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="BOOPS: crew health warnings that work without Earth" />
+  <meta name="twitter:description" content="An offline app that warns astronauts about immune, bone and muscle, and heart risk from their own in-flight baseline." />
+  <meta name="twitter:image" content="https://boops.owlwee.co/assets/og-image.jpg" />
+  <meta name="twitter:image:alt" content="BOOPS crew app on Day 97 (Simulated): immune risk Act at 88 out of 100." />
+
+  <link rel="icon" href="./assets/boops-logo.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./app/icons/apple-touch-icon.png" />
+  <link rel="alternate" type="text/plain" title="BOOPS summary for AI assistants" href="./llms.txt" />
+
+  <!-- Structured data for search and AI engines. Keep every claim here in sync with the visible page. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://boops.owlwee.co/#website",
+        "url": "https://boops.owlwee.co/",
+        "name": "BOOPS",
+        "alternateName": "Biobehavioral Observation & Offline Predictive System",
+        "inLanguage": "en",
+        "publisher": { "@id": "https://boops.owlwee.co/#team" }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://boops.owlwee.co/#webpage",
+        "url": "https://boops.owlwee.co/",
+        "name": "BOOPS: Offline Astronaut Health Monitoring & Early Warnings",
+        "isPartOf": { "@id": "https://boops.owlwee.co/#website" },
+        "about": { "@id": "https://boops.owlwee.co/#app" },
+        "primaryImageOfPage": { "@id": "https://boops.owlwee.co/#og-image" },
+        "datePublished": "2026-11-15",
+        "dateModified": "2026-11-17",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "ImageObject",
+        "@id": "https://boops.owlwee.co/#og-image",
+        "url": "https://boops.owlwee.co/assets/og-image.jpg",
+        "width": 1200,
+        "height": 630,
+        "caption": "BOOPS crew app on Day 97 (Simulated): immune risk Act at 88 out of 100."
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://boops.owlwee.co/#team",
+        "name": "BOOPS team",
+        "url": "https://boops.owlwee.co/team",
+        "logo": "https://boops.owlwee.co/assets/boops-logo.svg",
+        "sameAs": ["https://github.com/owlwee-sudo/boops_Space"]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://boops.owlwee.co/#app",
+        "name": "BOOPS",
+        "alternateName": "Biobehavioral Observation & Offline Predictive System",
+        "description": "An offline, crew-first health monitoring app for astronauts. It compares daily wearable, sleep and radiation data with each astronaut's own in-flight baseline (flight days 1 to 14) and gives early warnings for immune, bone and muscle, and heart risk, with the cause, the strength of the evidence, what to fix first, tool guides and offline emergency checklists. Prototype, not a medical device.",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "Android, iOS, Web browser, macOS, Windows, Linux",
+        "url": "https://boops.owlwee.co/app/",
+        "downloadUrl": "https://boops.owlwee.co/downloads/boops-android.apk",
+        "installUrl": "https://boops.owlwee.co/app/",
+        "screenshot": [
+          "https://boops.owlwee.co/assets/app/app-immune.webp",
+          "https://boops.owlwee.co/assets/app/app-storm.webp",
+          "https://boops.owlwee.co/assets/app/app-emergency.webp",
+          "https://boops.owlwee.co/assets/app/app-tools.webp",
+          "https://boops.owlwee.co/assets/app/app-mobile.webp"
+        ],
+        "featureList": [
+          "Works fully offline, no cloud",
+          "Personal baseline from flight days 1 to 14",
+          "Immune, bone and muscle, and heart risk: Normal, Watch or Act",
+          "Resting heart rate early warning for infection before symptoms",
+          "Odd-reading checker: check device or check yourself",
+          "Offline emergency protocols and instrument tool guides",
+          "Camera pulse check that runs on the device",
+          "Crew-first privacy: the astronaut chooses what the ground sees"
+        ],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@id": "https://boops.owlwee.co/#team" },
+        "image": { "@id": "https://boops.owlwee.co/#og-image" }
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://boops.owlwee.co/#source",
+        "name": "BOOPS source code",
+        "codeRepository": "https://github.com/owlwee-sudo/boops_Space",
+        "programmingLanguage": ["Python", "TypeScript", "Kotlin", "Swift"],
+        "targetProduct": { "@id": "https://boops.owlwee.co/#app" },
+        "author": { "@id": "https://boops.owlwee.co/#team" }
+      },
+      {
+        "@type": "Dataset",
+        "@id": "https://boops.owlwee.co/#dataset",
+        "name": "BOOPS simulated 180-day crew mission data",
+        "description": "Simulated daily health records for three crew members (A1, A2, A3) over a 180-day mission: 540 rows and 20 columns, including resting heart rate, HRV, sleep, blood pressure, SpO2, temperature, exercise, radiation dose, EVA days and symptoms. Generated with a fixed seed; radiation events shaped after NASA OSDR RadLab and NOAA SWPC GOES data. Every row is labeled Simulated.",
+        "isAccessibleForFree": true,
+        "creator": { "@id": "https://boops.owlwee.co/#team" },
+        "distribution": {
+          "@type": "DataDownload",
+          "encodingFormat": "text/csv",
+          "contentUrl": "https://boops.owlwee.co/downloads/daily_records.csv"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://boops.owlwee.co/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is BOOPS?",
+            "acceptedAnswer": { "@type": "Answer", "text": "BOOPS (Biobehavioral Observation & Offline Predictive System) is an offline health monitoring app for astronauts, built for NASA Space Apps Challenge 2026. It compares each crew member's daily wearable, sleep and radiation data with their own baseline from flight days 1 to 14, and gives early warnings for immune, bone and muscle, and heart risk. Each warning explains why it fired, how strong the evidence is and what to fix first." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does BOOPS diagnose infections or medical conditions?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. BOOPS is a prototype built for NASA Space Apps Challenge 2026 (Prototype, not a medical device). It gives risk indicators and early warnings based on how far a reading is from your own normal. It supports a qualified healthcare professional and does not replace one." }
+          },
+          {
+            "@type": "Question",
+            "name": "Why rules instead of a neural network?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Day-by-day astronaut health data isn't public, so a deep model would have nothing real to learn from and would invent patterns. Weighted rules can be checked line by line. Machine learning is optional and only gives a second opinion: a stress classifier trained on the public WESAD dataset and an anomaly detector." }
+          },
+          {
+            "@type": "Question",
+            "name": "Where does the data come from?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The 180-day dataset (540 records for crew A1 to A3) is Simulated by engine/generate_mission.py with a fixed seed, so it is the same every time. Radiation events are shaped after public NASA OSDR RadLab and NOAA SWPC GOES data. Every simulated row is labeled Simulated." }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the camera pulse check handle privacy?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Face tracking (MediaPipe) and the pulse method (POS, Wang 2017) run on the device. No video is stored or sent. The optional face check compares you only with your own first 14 checks, answers low, medium or high, adds nothing to the score by default (15% at most), and never names an emotion." }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I run BOOPS right now?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Open the web app at https://boops.owlwee.co/app/ in any browser, or install boops-android.apk on Android. On macOS, Linux or Windows, get the source from GitHub and run python engine/run_all.py, then python engine/server.py." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="preload" href="./assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./base.css" />
+  <link rel="stylesheet" href="./home.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="nav" id="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="BOOPS home">
+        <img src="./assets/boops-logo.svg" alt="" width="26" height="26" />
+        BOOPS
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#app">App</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#scenarios">Scenarios</a>
+        <a href="#conclusion">Findings</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-light btn-sm" href="https://github.com/owlwee-sudo/boops_Space" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-dark btn-sm" href="#download">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="wrap" id="about">
+        <span class="chip"><span class="chip-dot" aria-hidden="true"></span>NASA Space Apps 2026 · Prototype, not a medical device</span>
+        <h1>Crew health warnings<br /><span class="soft">that work without Earth.</span></h1>
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p>
+              BOOPS compares each astronaut's wearable, sleep and radiation data with their own first two weeks in flight,
+              and warns about immune, bone and muscle, and heart risk before symptoms show.
+            </p>
+            <div class="hero-actions">
+              <a class="discover" href="#download" data-start="android"><span class="discover-fill" aria-hidden="true"></span><span class="discover-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span><span class="discover-label">Download for Android</span></a>
+              <a class="btn btn-light btn-tall" href="./app/" data-start="web">Open the web app</a>
+            </div>
+          </div>
+          <div class="hero-meta">
+              <span>Works offline</span>
+              <span>Android</span>
+              <span>Web</span>
+              <span>Open source</span>
+            </div>
+        </div>
+
+        <p class="wordmark" aria-hidden="true">BOOPS</p>
+
+        <figure class="hero-shot" style="margin-left: 0; margin-right: 0;">
+          <div class="frame">
+            <img
+              src="./assets/app/app-immune.webp"
+              width="2880" height="1800"
+              alt="BOOPS crew app on Day 97 for crew member A1: immune risk is Act at 88 out of 100, with a 30-day trend, the causes ranked by impact, and three fixes, starting with sleep."
+              fetchpriority="high"
+            />
+          </div>
+          <figcaption class="shot-caption">Day 97, crew member A1. The immune warning, why it fired, and what to fix first. Simulated mission data.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- App showcase -->
+    <section class="section" id="app">
+      <div class="wrap">
+        <div class="head center">
+          <h2>The crew app</h2>
+          <p class="lead">Real screens from BOOPS, running on the simulated 180-day mission.</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="App screens">
+          <button class="tab" role="tab" id="tab-storm" aria-controls="panel-storm" aria-selected="true">Solar storm</button>
+          <button class="tab" role="tab" id="tab-emergency" aria-controls="panel-emergency" aria-selected="false" tabindex="-1">Emergency</button>
+          <button class="tab" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false" tabindex="-1">Tool guides</button>
+        </div>
+
+        <div class="showcase">
+          <figure role="tabpanel" id="panel-storm" aria-labelledby="tab-storm" style="margin: 0;">
+            <div class="frame">
+              <img src="./assets/app/app-storm.webp" width="2880" height="1800" loading="lazy"
+                alt="BOOPS home screen on Day 92 with a red solar particle event banner telling the crew to move to the shielded storm shelter, a health score of 52, and heart, stress and sleep cards." />
+            </div>
+            <figcaption class="shot-caption">Day 92. A radiation spike shaped like real NOAA GOES data puts a shelter alert at the top of the home screen.</figcaption>
+          </figure>
+          <figure role="tabpanel" id="panel-emergency" aria-labelledby="tab-emergency" hidden style="margin: 0;">
+            <div class="frame">
+              <img src="./assets/app/app-emergency.webp" width="2880" height="1800" loading="lazy"
+                alt="BOOPS emergency screen: pick the crew member who needs help, then choose from high-contrast red protocols such as solar radiation storm, fainting, chest pain and breathing difficulty." />
+            </div>
+            <figcaption class="shot-caption">Emergency protocols work offline. Pick who needs help, then follow the checklist step by step.</figcaption>
+          </figure>
+          <figure role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" hidden style="margin: 0;">
+            <div class="frame">
+              <img src="./assets/app/app-tools.webp" width="2880" height="1800" loading="lazy"
+                alt="BOOPS tool guide for the chest ECG and HRV strap: why it matters, four measurement steps, common mistakes, and how to fix an odd reading." />
+            </div>
+            <figcaption class="shot-caption">Every instrument has a guide: why it matters, how to measure, common mistakes, and how to fix an odd reading.</figcaption>
+          </figure>
+        </div>
+
+        <div class="phone-row">
+          <div class="frame phone">
+            <img src="./assets/app/app-mobile.webp" width="780" height="1688" loading="lazy"
+              alt="BOOPS on a phone: immune risk Act, score 88, with a 30-day trend and a bottom bar with Home, Vitals, Log, SOS and More." />
+          </div>
+          <div class="phone-copy">
+            <h3>Built for a phone on the wall of a module.</h3>
+            <p>The same app runs on Android, iOS, the desktop and as a web page. Nothing needs a network.</p>
+            <ul class="ticks">
+              <li>Risk for immune, bone and muscle, and heart, each Normal, Watch or Act.</li>
+              <li>A one-tap SOS button with offline emergency checklists.</li>
+              <li>The astronaut sees every alert first and chooses what the ground sees.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section band" id="how-it-works">
+      <div class="wrap">
+        <div class="head">
+          <h2>How it works</h2>
+          <p class="lead">Simple rules you can check by hand. Everything runs on the device.</p>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">01</span>
+            <h3>Learn your normal</h3>
+            <p>Flight days 1–14 set each person's baseline, so the early fluid shift doesn't set off alarms.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">02</span>
+            <h3>Check the device</h3>
+            <p>A one-day spike usually means a sensor slipped. It is flagged, never deleted, and never ignored if it could be dangerous.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">03</span>
+            <h3>Score risk together</h3>
+            <p>Stress, sleep, spacewalks, radiation and resting heart rate add up with fixed weights. Under 40 is Normal, 40–70 Watch, over 70 Act.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">04</span>
+            <h3>Explain and fix</h3>
+            <p>Each warning shows the chain of cause, how strong the evidence is, what to fix first, and when to ask for help.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D map -->
+    <section class="section" id="systems">
+      <div class="wrap split">
+        <div class="head">
+          <h2>Body systems pull on each other.</h2>
+          <p class="lead">
+            Most health alerts watch one number. BOOPS links them. This is crew member A1 on day 97: poor sleep, stress,
+            a jump in resting heart rate and the day 92–93 radiation dose all feed the immune score. Line width is the weight in the score, taken from the risk engine.
+          </p>
+          <div class="legend">
+            <span><span class="dot dot-act"></span>Act</span>
+            <span><span class="dot dot-watch"></span>Watch</span>
+            <span><span class="dot dot-normal"></span>Normal</span>
+            <span><span class="dot dot-ink"></span>Driver that is high today</span>
+          </div>
+        </div>
+        <div class="map-card">
+          <canvas id="systems3d" class="systems3d-canvas" role="img"
+            aria-label="3D map of day 97 risk drivers for crew member A1 (Simulated): stress, sleep deficit, resting heart-rate jump and radiation feed immune risk 88 (Act) and heart risk 47 (Watch); bone and muscle risk is 19 (Normal)."></canvas>
+          <p class="systems3d-hint">Drag to turn it. Simulated data.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scenarios -->
+    <section class="section band" id="scenarios">
+      <div class="wrap">
+        <div class="head">
+          <h2>Four scenarios in the simulated mission</h2>
+          <p class="lead">Built into the 180-day mission with a fixed seed, so anyone can rerun them and get the same result.</p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <span class="card-kicker">Days 88–98 · Crew A1 · Simulated</span>
+            <h3>Poor sleep, then an infection before symptoms</h3>
+            <p>Sleep falls to 5 hours a night. On days 95–96 resting heart rate rises 2 SD above A1's normal. BOOPS raises the early warning on day 96, a day before the sore throat starts on day 97. First fix: sleep.</p>
+            <span class="card-status"><span class="dot dot-act"></span>Immune 88 · Act</span>
+          </article>
+          <article class="card">
+            <span class="card-kicker">Days 60–75 · Crew A2 · Simulated</span>
+            <h3>Skipped resistance exercise under stress</h3>
+            <p>Sixteen days with almost no resistance exercise while stress stays high. Bone and muscle risk climbs even though heart rate and blood pressure look fine.</p>
+            <span class="card-status"><span class="dot dot-watch"></span>Bone &amp; muscle 61 · Watch</span>
+          </article>
+          <article class="card">
+            <span class="card-kicker">Days 30, 50, 92–93, 110 · All crew · Simulated</span>
+            <h3>Solar storm vs. sensor glitches</h3>
+            <p>A radiation spike on days 92–93 opens the shelter checklist. On days 30, 50 and 110 the sensors report impossible values, and BOOPS says "check device" instead of raising an alarm.</p>
+            <span class="card-status"><span class="dot dot-act"></span>Radiation 4.6 mSv · Act</span>
+          </article>
+          <article class="card">
+            <span class="card-kicker">Days 1–14 · All crew · Simulated</span>
+            <h3>The first two weeks</h3>
+            <p>Fluid moves toward the head, heart rate rises and blood pressure drops. BOOPS holds back alerts and uses these days to learn each person's normal.</p>
+            <span class="card-status"><span class="dot dot-normal"></span>Adaptation phase</span>
+          </article>
+        </div>
+        <p class="footnote">
+          Sources: Mishra 2020 · Mehta 2017 · Barger 2014 · Crucian 2018 · Ferrando 2004 · Wadhwa 2024.
+          Radiation shaped after NASA OSDR RadLab and NOAA SWPC GOES. <a href="./knowledge/">Open the evidence map</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- Findings -->
+    <section class="section" id="conclusion">
+      <div class="wrap">
+        <div class="head">
+          <h2>What we found</h2>
+          <p class="lead">From 540 simulated crew-days and four extra experiments.</p>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <h3>Warning before symptoms</h3>
+            <p>After two raised days (95–96), resting heart rate flagged the infection on day 96, one day before symptoms (method from Mishra et al., 2020).</p>
+          </div>
+          <div class="row">
+            <h3>Stress makes inactivity worse</h3>
+            <p>Stress plus skipped resistance exercise pushed bone and muscle risk to 61 (Watch) before any real loss set in.</p>
+          </div>
+          <div class="row">
+            <h3>Glitches don't cause alarms</h3>
+            <p>Sensor spikes and loose contacts were marked "check device", and the safety rule still applied.</p>
+          </div>
+          <div class="row">
+            <h3>Machine learning stays advisory</h3>
+            <p>A stress model trained on WESAD scored 91% in lab tests but didn't fit daily data, so the rules stay in charge.</p>
+          </div>
+          <div class="row">
+            <h3>Built on cited evidence</h3>
+            <p>41 concepts, 83 links and 107 sources, each link graded by how strong the evidence is. Real day-by-day astronaut data isn't public, so all mission data is labeled Simulated.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section band" id="download">
+      <div class="wrap">
+        <div class="head">
+          <h2>Download</h2>
+          <p class="lead">The app, the code, and the sample report and data.</p>
+        </div>
+        <div class="list">
+          <div class="item">
+            <div class="item-text">
+              <h3>Web app</h3>
+              <p>The same crew app in your browser. Try the Simulated demo mission or start with your own data. Add it to your home screen and it keeps working with no internet. Anything you log stays in your browser.</p>
+            </div>
+            <div class="item-actions">
+              <a class="btn btn-dark btn-sm" href="./app/" data-start="web">Open web app</a>
+            </div>
+          </div>
+          <div class="item">
+            <div class="item-text">
+              <h3>Android app</h3>
+              <p>Crew dashboard, 7 tool guides, emergency checklists and the camera pulse check. APK, about 24 MB.</p>
+            </div>
+            <div class="item-actions">
+              <a class="btn btn-dark btn-sm" href="./downloads/boops-android.apk" download data-start="android">Download APK</a>
+            </div>
+          </div>
+          <div class="item">
+            <div class="item-text">
+              <h3>Source code</h3>
+              <p>Python risk engine, database schema, desktop UI, Android project, validation scripts and tests.</p>
+            </div>
+            <div class="item-actions">
+              <a class="btn btn-light btn-sm" href="https://github.com/owlwee-sudo/boops_Space/archive/refs/heads/main.zip">Download ZIP</a>
+              <a class="btn btn-light btn-sm" href="https://github.com/owlwee-sudo/boops_Space" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+            </div>
+          </div>
+          <div class="item">
+            <div class="item-text">
+              <h3>Flight surgeon summary</h3>
+              <p>A 2-page PDF for crew member A1: risk over time and what to do first. Simulated.</p>
+            </div>
+            <div class="item-actions">
+              <a class="btn btn-light btn-sm" href="./downloads/flight_surgeon_summary_A1.pdf" download>Download PDF</a>
+            </div>
+          </div>
+          <div class="item">
+            <div class="item-text">
+              <h3>Mission data</h3>
+              <p>All 540 rows: crew A1, A2 and A3 over 180 days, 20 columns. CSV. Simulated.</p>
+            </div>
+            <div class="item-actions">
+              <a class="btn btn-light btn-sm" href="./downloads/daily_records.csv" download>Download CSV</a>
+            </div>
+          </div>
+          <div class="item">
+            <div class="item-text">
+              <h3>Evidence map</h3>
+              <p>Every link between body systems, with its evidence grade and source. Opens offline in the browser.</p>
+            </div>
+            <div class="item-actions">
+              <a class="btn btn-light btn-sm" href="./knowledge/">Open map</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="cli">
+          <h3>Run it from source</h3>
+<pre>git clone https://github.com/owlwee-sudo/boops_Space.git
+cd boops_Space
+pip install -r requirements.txt
+python engine/run_all.py   <span class="c"># simulate 540 crew-days, score risk, export PDF + CSV</span>
+python engine/server.py    <span class="c"># local app on http://127.0.0.1:8000</span>
+pytest tests/ -q           <span class="c"># run the tests</span></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="head center">
+          <h2>Questions</h2>
+        </div>
+        <div class="faq">
+          <details open>
+            <summary>What is BOOPS?</summary>
+            <p>
+              <strong>BOOPS</strong> (Biobehavioral Observation &amp; Offline Predictive System) is an offline health monitoring app for astronauts,
+              built for NASA Space Apps Challenge 2026. It compares each crew member's daily wearable, sleep and radiation data with
+              their own baseline from flight days 1–14, and gives early warnings for immune, bone and muscle, and heart risk.
+              Each warning explains why it fired, how strong the evidence is and what to fix first.
+            </p>
+          </details>
+          <details>
+            <summary>Does BOOPS diagnose infections or medical conditions?</summary>
+            <p>
+              <strong>No.</strong> BOOPS is a prototype built for NASA Space Apps Challenge 2026 (<em>Prototype · Not a medical device</em>).
+              It gives <strong>risk indicators</strong> and <strong>early warnings</strong> based on how far a reading is from your own normal.
+              It supports a qualified healthcare professional and does not replace one.
+            </p>
+          </details>
+          <details>
+            <summary>Why rules instead of a neural network?</summary>
+            <p>
+              Day-by-day astronaut health data isn't public, so a deep model would have nothing real to learn from and would invent patterns.
+              Weighted rules can be checked line by line. Machine learning is optional and only gives a second opinion: a stress classifier trained on the public WESAD dataset and an anomaly detector.
+            </p>
+          </details>
+          <details>
+            <summary>Where does the data come from?</summary>
+            <p>
+              The 180-day dataset (540 records for crew A1–A3) is <strong>Simulated</strong> by <code>engine/generate_mission.py</code> with a fixed seed,
+              so it is the same every time. Radiation events are shaped after public <strong>NASA OSDR RadLab</strong> and <strong>NOAA SWPC GOES</strong> data.
+              Every simulated row is labeled <strong>Simulated</strong>.
+            </p>
+          </details>
+          <details>
+            <summary>How does the camera pulse check handle privacy?</summary>
+            <p>
+              Face tracking (MediaPipe) and the pulse method (POS, Wang 2017) run on the device. No video is stored or sent.
+              The optional face check compares you only with your own first 14 checks, answers low, medium or high,
+              adds nothing to the score by default (15% at most), and <strong>never names an emotion</strong>.
+            </p>
+          </details>
+          <details>
+            <summary>How do I run BOOPS right now?</summary>
+            <p>
+              In any browser, <a href="./app/">open the web app</a>.
+              On Android, install <a href="./downloads/boops-android.apk" download>boops-android.apk</a>.
+              On macOS, Linux or Windows, get the source from
+              <a href="https://github.com/owlwee-sudo/boops_Space" target="_blank" rel="noopener noreferrer">GitHub</a>
+              and run <code>python engine/run_all.py</code>, then <code>python engine/server.py</code>.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section band cta">
+      <div class="wrap">
+        <h2>Try BOOPS. No internet needed.</h2>
+        <p class="lead">Install the Android app, open it in your browser, or read the code.</p>
+        <div class="hero-actions">
+          <a class="discover" href="./downloads/boops-android.apk" download data-start="android"><span class="discover-fill" aria-hidden="true"></span><span class="discover-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span><span class="discover-label">Download for Android</span></a>
+          <a class="btn btn-light btn-tall" href="./app/" data-start="web">Open the web app</a>
+          <a class="btn btn-light btn-tall" href="https://github.com/owlwee-sudo/boops_Space" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <a class="brand" href="#top" aria-label="BOOPS home">
+          <img src="./assets/boops-logo.svg" alt="" width="26" height="26" />
+          BOOPS
+        </a>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="#app">App</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#scenarios">Scenarios</a>
+          <a href="#download">Download</a>
+          <a href="./knowledge/">Evidence map</a>
+          <a href="./team.html">Team &amp; credits</a>
+          <a href="./legal.html">Legal &amp; privacy</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span><strong>Prototype · Not a medical device.</strong> All sample data is labeled Simulated.</span>
+        <span>Biobehavioral Observation &amp; Offline Predictive System · NASA Space Apps Challenge 2026</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Start choice: demo (simulated mission) or your own data. Opened by any [data-start] link. -->
+  <dialog class="start-dialog" id="start-dialog" aria-labelledby="start-title" aria-describedby="start-note">
+    <div class="start-dialog-panel">
+    <form method="dialog" class="start-close-form"><button class="start-close" aria-label="Close">✕</button></form>
+    <p class="start-kicker" id="start-kicker">Open the web app</p>
+    <h2 class="start-title" id="start-title">How do you want to start?</h2>
+    <div class="start-options">
+      <a class="start-option" id="start-demo" href="./app/?data=demo">
+        <span class="start-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 14 9-14 9z"/></svg></span>
+        <span class="start-option-text"><strong>Try the demo first</strong><span id="start-demo-body">A Simulated 180-day mission with 3 crew: an EVA, a solar storm and an infection caught before symptoms. Nothing to set up.</span></span>
+        <span class="start-tag">Simulated</span>
+      </a>
+      <a class="start-option" id="start-mine" href="./app/?data=mine">
+        <span class="start-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+        <span class="start-option-text"><strong id="start-mine-title">Start with my data</strong><span id="start-mine-body">An empty dashboard. Log readings or connect a sensor, and your personal baseline builds over 14 days. Stays in your browser.</span></span>
+        <span class="start-tag" id="start-mine-tag">Your data</span>
+      </a>
+    </div>
+    <p class="start-note" id="start-note">Prototype · Not a medical device · You can switch any time inside the app.</p>
+    </div>
+  </dialog>
+
+  <script src="./systems3d.js" defer></script>
+  <script>
+    (function () {
+      // Sticky nav hairline once the page scrolls.
+      var nav = document.getElementById("nav");
+      function onScroll() { nav.classList.toggle("is-scrolled", window.scrollY > 8); }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      // App screen tabs (arrow keys move between tabs).
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+      function select(tab) {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+        });
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener("click", function () { select(tab); });
+        tab.addEventListener("keydown", function (e) {
+          var next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
+          if (next === null) return;
+          e.preventDefault();
+          var t = tabs[(next + tabs.length) % tabs.length];
+          select(t);
+          t.focus();
+        });
+      });
+      // Start choice pop-up for "Open the web app" and "Download for Android".
+      var dialog = document.getElementById("start-dialog");
+      var copy = {
+        web: {
+          kicker: "Open the web app",
+          mineTitle: "Start with my data",
+          mineBody: "An empty dashboard. Log readings or connect a sensor, and your personal baseline builds over 14 days. Stays in your browser.",
+          mineTag: "Your data",
+          mineHref: "./app/?data=mine",
+          download: false
+        },
+        android: {
+          kicker: "Download for Android",
+          mineTitle: "Download the app",
+          mineBody: "APK, about 24 MB. When it first opens you choose the demo or your own data. Everything stays on the phone.",
+          mineTag: "APK",
+          mineHref: "./downloads/boops-android.apk",
+          download: true
+        }
+      };
+      var mine = document.getElementById("start-mine");
+      function openStart(kind) {
+        var c = copy[kind] || copy.web;
+        document.getElementById("start-kicker").textContent = c.kicker;
+        document.getElementById("start-mine-title").textContent = c.mineTitle;
+        document.getElementById("start-mine-body").textContent = c.mineBody;
+        document.getElementById("start-mine-tag").textContent = c.mineTag;
+        document.getElementById("start-demo-body").textContent = kind === "android"
+          ? "Opens right here in your browser, no install. A Simulated 180-day mission with 3 crew."
+          : "A Simulated 180-day mission with 3 crew: an EVA, a solar storm and an infection caught before symptoms. Nothing to set up.";
+        mine.setAttribute("href", c.mineHref);
+        if (c.download) mine.setAttribute("download", ""); else mine.removeAttribute("download");
+        dialog.showModal();
+        // Start on the first real choice, not on the Close button.
+        document.getElementById("start-demo").focus();
+      }
+      if (dialog && typeof dialog.showModal === "function") {
+        document.querySelectorAll("[data-start]").forEach(function (link) {
+          link.addEventListener("click", function (e) {
+            e.preventDefault();
+            openStart(link.getAttribute("data-start"));
+          });
+        });
+        // Click on the dimmed backdrop closes it. The panel fills the dialog box, so a
+        // click on its padding lands on the panel, never on the <dialog> itself.
+        dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+        mine.addEventListener("click", function () { if (mine.hasAttribute("download")) dialog.close(); });
+      }
+    })();
+  </script>
+</body>
+</html>
