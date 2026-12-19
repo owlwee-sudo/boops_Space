@@ -195,6 +195,57 @@ function validateLocalRefs(htmlFile) {
 }
 
 /**
+ * Content Security Policy for the pages outside /app/ (landing, legal, team, 404, evidence map).
+ * The legal page promises "no analytics, no trackers, nothing loaded from other servers", so this
+ * makes it true in the browser: only our own scripts (plus the exact inline scripts below, by hash)
+ * may run, and pages may only talk to their own origin. A visit counter or beacon that someone
+ * switches on later (for example Cloudflare Web Analytics' automatic setup) is blocked here too.
+ * Added as a <meta> tag so it also covers the 404 page that Cloudflare serves for any path.
+ * /app/* has its own, stricter header policy (see _headers below).
+ */
+const SITE_CSP_PAGES = ["index.html", "legal.html", "team.html", "404.html", path.join("knowledge", "index.html")];
+
+function addSiteCsp() {
+  for (const rel of SITE_CSP_PAGES) {
+    const file = path.join(DIST_DIR, rel);
+    let html = fs.readFileSync(file, "utf8");
+    if (/http-equiv="Content-Security-Policy"/i.test(html)) {
+      throw new Error(`${rel}: already has a CSP meta tag; edit tools/build-site.mjs instead`);
+    }
+    if (/\son[a-z]+="/i.test(html)) {
+      throw new Error(`${rel}: inline event handlers (onclick=...) are blocked by the CSP; use a script file`);
+    }
+    // Hash every inline script that the browser runs (JSON-LD data blocks are not run).
+    const hashes = [];
+    for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
+      const attrs = m[1] || "";
+      if (/\ssrc=/.test(attrs)) {
+        const src = attrs.match(/\ssrc="([^"]+)"/)?.[1] || "";
+        if (/^(https?:)?\/\//.test(src)) throw new Error(`${rel}: loads a script from another server (${src})`);
+        continue;
+      }
+      if (/type="application\/ld\+json"/.test(attrs)) continue;
+      hashes.push(`'sha256-${crypto.createHash("sha256").update(m[2], "utf8").digest("base64")}'`);
+    }
+    const csp = [
+      "default-src 'self'",
+      ["script-src 'self'", ...hashes].join(" "),
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data:",
+      "font-src 'self'",
+      "connect-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join("; ");
+    const tag = `<meta http-equiv="Content-Security-Policy" content="${csp}" />`;
+    if (!/<meta charset="utf-8"\s*\/?>/i.test(html)) throw new Error(`${rel}: needs <meta charset="utf-8" /> first in <head>`);
+    html = html.replace(/(<meta charset="utf-8"\s*\/?>)/i, `$1\n  ${tag}`);
+    fs.writeFileSync(file, html, "utf8");
+  }
+}
+
+/**
  * The landing, legal, team and 404 pages must show the same header and footer links.
  * Compares the link targets (normalised to the landing page's own "#section" form).
  */
@@ -302,6 +353,9 @@ function main() {
   // 3. Standalone evidence map under /knowledge/
   fs.mkdirSync(path.join(DIST_DIR, "knowledge"), { recursive: true });
   fs.copyFileSync(KNOWLEDGE_HTML, path.join(DIST_DIR, "knowledge", "index.html"));
+
+  // 3b. Lock the public pages to our own origin (no trackers, no outside scripts)
+  addSiteCsp();
 
   // 4. Crew web app under /app/ (offline PWA)
   const app = buildWebApp();

@@ -24,8 +24,13 @@ BOOPS keeps health readings on the device and sends nothing to a server, which i
 
 ## Practice changes
 
-- [ ] Web Analytics scope checked (item 1)
-- [ ] Section 6 of legal.html replaced (item 2)
-- [ ] Privacy contact changed to email (item 3)
+- [x] Analytics (item 1): BOOPS now promises no analytics and enforces it. `tools/build-site.mjs` adds a Content Security Policy to every page outside `/app/` (`/app/` already had one), so no outside script or beacon can run or send data, even if Cloudflare Web Analytics' automatic setup is switched on for the zone. Still to do in the Cloudflare dashboard: Web Analytics → exclude `boops.owlwee.co` (or turn off automatic setup for it), and owlwee.co's Privacy Policy must stop saying "BOOPS included".
+- [x] Section 6 of legal.html replaced (item 2): points to the owlwee Terms of Service, plain-language "as is" with the legal carve-outs, no all-caps total exclusion.
+- [x] Privacy contact changed to `privacy@owlwee.co` (item 3); GitHub Issues only for code bugs, with a warning that they're public.
+- [x] Privacy section rewritten (items 4 and 5): host connection data disclosed, no cookies and the device storage listed, crew Wi-Fi Direct sharing described, face data never leaves the device and any change needs a policy update plus separate consent each time, under-13s and under-20s, rights and the PDPC.
+- [x] Licence wording (item 6): rights stay with the team members credited on the Team page. Choosing an open-source licence is still a team decision. **[Team / lawyer, optional]**
+- [ ] `privacy@owlwee.co` must receive mail before or right after this goes live (Cloudflare Email Routing, free).
+- [ ] Check that https://owlwee.co/privacy/ and https://owlwee.co/terms/ are the live addresses of the owlwee policies.
+- [ ] Lawyer check of the whole page and the owlwee Terms it relies on. **[Lawyer]**
 
 `site/` builds to `dist-site/`, so this file at the repo root isn't published.
