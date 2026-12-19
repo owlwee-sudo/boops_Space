@@ -53,6 +53,7 @@
           Medical disclaimer, simulated-data labels, privacy, scientific references and third-party software notices
           for BOOPS (Biobehavioral Observation &amp; Offline Predictive System), our NASA Space Apps Challenge 2026 prototype.
         </p>
+        <p class="lead"><small>Last updated 19 December 2026 · Version 2027-01</small></p>
       </div>
     </section>
 
@@ -62,10 +63,10 @@
         <ol>
           <li><a href="#medical-disclaimer">Medical &amp; safety disclaimer</a></li>
           <li><a href="#simulated-data">Simulated &amp; reference data</a></li>
-          <li><a href="#privacy">Privacy &amp; on-device camera</a></li>
+          <li><a href="#privacy">Privacy, storage &amp; camera</a></li>
           <li><a href="#citations">Scientific citations</a></li>
           <li><a href="#licenses">Software &amp; attributions</a></li>
-          <li><a href="#liability">Warranty &amp; contact</a></li>
+          <li><a href="#liability">Terms, warranty &amp; contact</a></li>
         </ol>
       </nav>
 
@@ -127,43 +128,79 @@
 
       <!-- 3. Privacy & On-Device Processing -->
       <article id="privacy" class="legal-card">
-        <h2>3. Privacy, Offline Storage &amp; On-Device Camera Policy</h2>
+        <h2>3. Privacy, Device Storage &amp; On-Device Camera</h2>
         <p>
-          BOOPS is engineered around <strong>crew-first privacy</strong> and zero runtime cloud dependencies.
-          In the downloadable Android APK, local workstation, and this static site:
+          This section covers the BOOPS website (<code>boops.owlwee.co</code>), the web app at <code>/app/</code>
+          and the BOOPS Android app. BOOPS is run by owlwee for the BOOPS team, and is also covered by the
+          <a class="link-inline" href="https://owlwee.co/privacy/">owlwee Privacy Policy</a>. If the two ever differ,
+          the stricter promise applies. Contact for anything about your data:
+          <a class="link-inline" href="mailto:privacy@owlwee.co">privacy@owlwee.co</a>.
         </p>
         <ul class="legal-list">
           <li>
-            <strong>No server-side collection of user logs:</strong> Check-ins, camera measurements, emergency logs,
-            and sharing toggles are stored strictly on your device (local SQLite <code>data/mission.db</code> or
-            browser local storage <code>ahm.log_entries</code>). No health logs are uploaded to any cloud server.
+            <strong>Your health data stays on your device:</strong> check-ins, camera measurements, wearable and
+            Health Connect readings, emergency logs, settings and sharing choices are stored only on your device
+            (browser storage, or the app's own storage on Android). BOOPS has no server that receives them, so we
+            can't see, copy or delete them. You delete them by clearing this site's data in your browser or
+            uninstalling the app.
           </li>
           <li>
-            <strong>Zero third-party cookies or analytics trackers:</strong> This website, Legal page, and the offline
-            BOOPS application include zero advertising scripts, analytics beacons, or third-party tracking cookies.
+            <strong>Crew sharing only when you start it:</strong> the Android app can send a summary to a nearby
+            device over Wi-Fi Direct, only when you choose a person and tap send. It goes straight from device to
+            device, never through us, and the person who receives it keeps a copy. Raw sensor data stays off unless
+            you switch it on; only safety-critical emergency events are shared by default within a crew.
           </li>
           <li>
-            <strong>In-memory camera processing:</strong> When you grant webcam/camera access in the offline app's
-            <code>/camera/</code> utility, MediaPipe Face Landmarker and POS rPPG algorithms run locally on-device
-            using vendored WASM and model files. Raw video frames are never recorded, saved to disk, or transmitted
-            over the network.
+            <strong>What our host sees:</strong> like any website, when you visit, our host Cloudflare handles
+            connection data (your IP address, browser type and the page you asked for) to deliver the site and
+            protect it from attacks. This is described in the owlwee Privacy Policy. No health data is part of it.
           </li>
           <li>
-            <strong>Opt-in facial behaviour &amp; zero emotion labels:</strong> Optional facial-behaviour change
-            tracking is off by default (<code>FACE_WEIGHT = 0.0</code>, hard-capped at <code>0.15</code>), compares only
-            within-person drift (<code>low</code> / <code>medium</code> / <code>high</code>) against the user's own
-            first 14 camera sessions, and <strong>never classifies or infers emotions</strong> (consistent with
-            Barrett et al., 2019 and EU AI Act safeguards against workplace emotion recognition).
+            <strong>No analytics, ads or tracking:</strong> the BOOPS website and app use no analytics, visit
+            counters, advertising or tracking of any kind. Every page also has a security rule (a Content Security
+            Policy) that blocks scripts from other servers and connections to other servers, so a tracker can't run
+            even by accident. If this ever changes, we will update this page first and ask you with equal
+            "Allow" and "Don't allow" buttons. Health data and anyone under 18 would never be included.
           </li>
           <li>
-            <strong>Crew-first sharing defaults:</strong> In the app's privacy model, crew members see alerts first;
-            raw sensor data sharing defaults to off, daily summaries are user-toggleable, and only safety-critical
-            emergencies default to shared.
+            <strong>No cookies; only the storage BOOPS needs:</strong> BOOPS sets no cookies. It keeps only what it
+            needs to work on your device: your settings and logs (browser storage named <code>boops.*</code>, <code>boops_*</code>
+            and <code>ahm.*</code>) and an offline copy of the app (service worker cache).
+            Because these are strictly necessary and stay on your device, there is no cookie banner. Clearing the
+            site's data removes them.
           </li>
           <li>
-            <strong>No external requests:</strong> The home page, this legal page, the
-            <a class="link-inline" href="./knowledge/">Evidence Map</a> and the offline BOOPS app load no fonts, scripts or
-            styles from other servers. The Inter font is self-hosted, and pages fall back to system fonts when it is missing.
+            <strong>In-memory camera processing:</strong> when you allow camera access in the <code>/camera/</code>
+            check, MediaPipe Face Landmarker and the POS pulse method run on your device using files we host
+            ourselves. Video frames are never recorded, saved or sent anywhere. Only the result you choose to save
+            (for example a resting heart rate) is kept, on your device.
+          </li>
+          <li>
+            <strong>Opt-in facial behaviour, no emotion labels, no face recognition:</strong> optional facial-behaviour
+            change tracking is off by default (<code>FACE_WEIGHT = 0.0</code>, capped at <code>0.15</code>), compares
+            you only with your own first 14 camera checks (<code>low</code> / <code>medium</code> / <code>high</code>),
+            and <strong>never classifies or infers emotions</strong> (Barrett et al., 2019; EU AI Act limits on emotion
+            recognition). It is never used to identify you, builds no face template, and nothing about your face leaves
+            your device. Any future feature that sends face or camera data off your device would need an update to this
+            page first and its own separate consent, asked each time it is used.
+          </li>
+          <li>
+            <strong>Children and young people:</strong> BOOPS isn't made for children under 13. If you're under 20
+            (Thailand's age of adulthood), or under the age of adulthood where you live, please use it with a parent's
+            or guardian's agreement.
+          </li>
+          <li>
+            <strong>Nothing loaded from other servers:</strong> the home page, this page, the
+            <a class="link-inline" href="./knowledge/">Evidence Map</a> and the BOOPS app load no fonts, scripts or
+            styles from other servers. The Inter font is self-hosted. Links to GitHub and to research papers take you
+            to other sites, which have their own privacy policies.
+          </li>
+          <li>
+            <strong>Your rights:</strong> because BOOPS doesn't send your data to us, we normally hold nothing about
+            you. Wherever you live, you can still ask us what we hold, or to correct, delete or stop using it, by
+            emailing <a class="link-inline" href="mailto:privacy@owlwee.co">privacy@owlwee.co</a>. We reply within
+            30 days. You can also complain to the data protection authority where you live (in Thailand, the PDPC).
+            Please don't send privacy requests through GitHub, because GitHub issues are public.
           </li>
         </ul>
       </article>
@@ -256,8 +293,9 @@
                 <td>BOOPS Contributors (NASA Space Apps 2026)</td>
                 <td>
                   Hosted at <a class="link-inline" href="https://github.com/owlwee-sudo/boops_Space" target="_blank" rel="noopener noreferrer">github.com/owlwee-sudo/boops_Space</a>.
-                  No root SPDX <code>LICENSE</code> file is currently committed in the repository; all rights remain
-                  with the authors unless a license file is published in the GitHub repository.
+                  No open-source <code>LICENSE</code> file is published yet, so all rights stay with the BOOPS team
+                  members credited on the <a class="link-inline" href="./team.html">Team &amp; credits</a> page. Viewing the
+                  code on GitHub doesn't give permission to copy or reuse it.
                 </td>
               </tr>
               <tr>
@@ -298,25 +336,38 @@
         </div>
       </article>
 
-      <!-- 6. Warranty & Contact -->
+      <!-- 6. Terms, Warranty & Contact -->
       <article id="liability" class="legal-card">
-        <h2>6. No Warranty, Limitation of Liability &amp; Contact</h2>
-        <p>
-          THIS PROTOTYPE SOFTWARE AND ACCOMPANYING DOCUMENTATION ARE PROVIDED ON AN <strong>"AS IS"</strong> AND
-          <strong>"AS AVAILABLE"</strong> BASIS WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-          FITNESS FOR A PARTICULAR PURPOSE, CLINICAL ACCURACY, OR NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-          CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING FROM USE OF THIS
-          DEMONSTRATION.
-        </p>
-        <p>
-          Questions, attribution corrections, or takedown requests may be submitted via GitHub Issues at
-          <a
-            class="link-inline"
-            href="https://github.com/owlwee-sudo/boops_Space"
-            target="_blank"
-            rel="noopener noreferrer"
-          >https://github.com/owlwee-sudo/boops_Space</a>.
-        </p>
+        <h2>6. Terms, No Warranty &amp; Contact</h2>
+        <ul class="legal-list">
+          <li>
+            <strong>Terms:</strong> using BOOPS (website, web app and Android app) is covered by the
+            <a class="link-inline" href="https://owlwee.co/terms/">owlwee Terms of Service</a>. BOOPS is a free
+            student prototype made for learning and demonstration.
+          </li>
+          <li>
+            <strong>Not medical advice:</strong> BOOPS is not a medical device (see section 1). Don't rely on it alone
+            for decisions about health or safety. In an emergency, call your local emergency number (1669 in Thailand).
+          </li>
+          <li>
+            <strong>Provided "as is":</strong> as far as the law allows, we make no promise that BOOPS is accurate,
+            complete, always available or fit for a particular purpose. The limits on our liability are set out in the
+            owlwee Terms of Service. Nothing on this page limits liability that the law doesn't allow us to limit, such
+            as for death or injury caused by negligence, fraud or gross negligence, or your rights as a consumer where
+            you live.
+          </li>
+          <li>
+            <strong>Contact:</strong> for privacy questions, data requests, legal questions and takedown requests, email
+            <a class="link-inline" href="mailto:privacy@owlwee.co">privacy@owlwee.co</a>. For code bugs and attribution
+            corrections, use
+            <a class="link-inline" href="https://github.com/owlwee-sudo/boops_Space/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>,
+            which are public, so please leave out personal and health information.
+          </li>
+          <li>
+            <strong>Changes:</strong> when this page changes, the date at the top changes too. For changes that matter,
+            we'll show a notice here at least 30 days before they take effect.
+          </li>
+        </ul>
       </article>
     </div>
     </div>
