@@ -1,0 +1,2 @@
+/* Shows where the keyboard is on the parts that a11y.js makes focusable. */
+[data-boops-key]:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
