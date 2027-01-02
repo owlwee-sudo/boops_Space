@@ -55,7 +55,7 @@
       .boops-pwa-notice__text { flex: 1; }
       .boops-pwa-notice__text small { display: block; color: #4b5563; font-weight: 400; font-size: 12px; }
       .boops-pwa-notice__btn {
-        flex: none; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer;
+        flex: none; border: 0; border-radius: 999px; --pill-h: 36px; --pill-x: 14px; padding: 8px calc(var(--pill-x) + var(--pill-h) * .105); cursor: pointer;
         background: #111827; color: #ffffff; font: inherit; font-weight: 600;
       }
       .boops-pwa-notice__close {

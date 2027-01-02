@@ -66,7 +66,7 @@ img { display: block; }
 .back:hover { color: var(--text); }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .lede { color: var(--text-muted); margin-top: 4px; }
-.chip { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 500; color: var(--text-body); white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; --pill-h: 31px; --pill-x: 12px; padding: 6px calc(var(--pill-x) + var(--pill-h) * .105); border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 500; color: var(--text-body); white-space: nowrap; }
 .banner { background: var(--surface-sunken); border: 1px dashed var(--dot-off); border-radius: 16px; padding: 10px 14px; font-size: 14px; }
 
 .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -105,7 +105,7 @@ img { display: block; }
 .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 
 /* ---- Buttons: dark pills, as in the app ---- */
-.btn { appearance: none; border: 1px solid var(--ink); background: var(--ink); color: var(--ink-text); font: inherit; font-size: 14px; font-weight: 500; padding: 9px 20px; border-radius: 999px; cursor: pointer; }
+.btn { appearance: none; border: 1px solid var(--ink); background: var(--ink); color: var(--ink-text); font: inherit; font-size: 14px; font-weight: 500; --pill-h: 40px; --pill-x: 20px; padding: 9px calc(var(--pill-x) + var(--pill-h) * .105); border-radius: 999px; cursor: pointer; }
 .btn:hover { background: #1f2937; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--border); }
@@ -126,7 +126,7 @@ img { display: block; }
 /* ---- Result ---- */
 .result-card[data-state="retry"] { border-color: var(--poor); }
 /* Status pill: grey with a coloured dot, like the Watch / Normal pills in the app */
-.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--surface-sunken); color: var(--text-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; gap: 6px; --pill-h: 23px; --pill-x: 8px; padding: 4px calc(var(--pill-x) + var(--pill-h) * .105); border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--surface-sunken); color: var(--text-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dot-good); flex: none; }
 .badge[data-level="fair"]::before { background: var(--fair); }
 .badge[data-level="poor"]::before { background: var(--poor); }
@@ -155,7 +155,7 @@ img { display: block; }
 .face-title { flex: 1; min-width: 0; }
 .face-title h2 { color: var(--text); }
 .face-title p { font-size: 13px; color: var(--text-muted); }
-.tag { font-size: 11px; font-weight: 500; background: var(--surface-sunken); border-radius: 999px; padding: 2px 8px; margin-left: 6px; color: var(--text-muted); vertical-align: middle; }
+.tag { font-size: 11px; font-weight: 500; background: var(--surface-sunken); border-radius: 999px; --pill-h: 19px; --pill-x: 8px; padding: 2px calc(var(--pill-x) + var(--pill-h) * .105); margin-left: 6px; color: var(--text-muted); vertical-align: middle; }
 .face-lede { color: var(--text); }
 .face-points { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
 .face-points li { display: flex; gap: 12px; align-items: flex-start; background: var(--bg); border-radius: 16px; padding: 10px 12px; }
@@ -251,3 +251,6 @@ img { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .ring-arc, .meter i, .sidebar, .btab-icon { transition: none; }
 }
+
+/* a button answers the press itself */
+.btn:active:not(:disabled) { transform: scale(.97); }

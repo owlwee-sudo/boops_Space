@@ -64,7 +64,7 @@ h2 {
 .tab {
   border: 0; background: transparent; cursor: pointer;
   font: 500 13px/1 var(--font); color: var(--ink-2);
-  padding: 9px 16px; border-radius: 999px;
+  --pill-h: 39px; --pill-x: 16px; padding: 9px calc(var(--pill-x) + var(--pill-h) * .105); border-radius: 999px;
 }
 .tab[aria-selected="true"] { background: #ffffff; color: var(--ink); box-shadow: 0 1px 2px rgba(10, 10, 10, 0.08); }
 .showcase { margin-top: 28px; }
@@ -183,7 +183,7 @@ h2 {
   isolation: isolate;
   overflow: hidden;
   display: inline-flex; align-items: center; gap: 12px;
-  height: 48px; padding: 0 22px 0 6px; border-radius: 999px;
+  height: var(--pill-h); --pill-h: 48px; --pill-x: 22px; --pill-i: 36px; padding: 0 calc(var(--pill-x) + var(--pill-h) * .105) 0 calc((var(--pill-h) - var(--pill-i)) / 2); border-radius: 999px;
   background: var(--band); color: var(--ink);
   font: 500 15px/1 var(--font); text-decoration: none; white-space: nowrap;
 }
@@ -253,7 +253,7 @@ h2 {
 .start-option-text strong { display: block; font-size: 15px; margin-bottom: 3px; }
 .start-option-text span { display: block; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .start-tag {
-  flex: none; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  flex: none; --pill-h: 23px; --pill-x: 8px; padding: 3px calc(var(--pill-x) + var(--pill-h) * .105); border-radius: 999px; font-size: 11px; font-weight: 600;
   border: 1px solid var(--line); color: var(--ink-2); background: #ffffff;
 }
 .start-note { margin: 16px 0 0; text-align: center; font-size: 12px; color: var(--muted); }

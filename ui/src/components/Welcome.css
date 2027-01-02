@@ -164,7 +164,7 @@ html.boops-welcome-open body {
 
 .boops-welcome-tag {
   flex: none;
-  padding: 3px 8px;
+  --pill-h: 23px; --pill-x: 8px; padding: 3px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
@@ -251,8 +251,8 @@ html.boops-welcome-open body {
 
 .boops-welcome-primary,
 .boops-welcome-secondary {
-  height: 50px;
-  padding: 0 22px;
+  height: var(--pill-h);
+  --pill-h: 50px; --pill-x: 22px; padding: 0 calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   font: inherit;
   font-size: 15px;
@@ -426,8 +426,8 @@ html[data-boops-viewport="tablet"] .boops-empty-state {
 
 .boops-empty-primary,
 .boops-empty-secondary {
-  height: 46px;
-  padding: 0 22px;
+  height: var(--pill-h);
+  --pill-h: 46px; --pill-x: 22px; padding: 0 calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   font: inherit;
   font-size: 15px;

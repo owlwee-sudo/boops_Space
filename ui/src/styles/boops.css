@@ -35,7 +35,7 @@
   font-weight: 600;
   color: #065f46;
   background: #d1fae5;
-  padding: 2px 7px;
+  --pill-h: 18px; --pill-x: 7px; padding: 2px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
 }
 
@@ -44,7 +44,7 @@
   font-weight: 600;
   color: #4b5563;
   background: #e5e7eb;
-  padding: 2px 7px;
+  --pill-h: 18px; --pill-x: 7px; padding: 2px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
 }
 
@@ -72,12 +72,13 @@
   border: 1px solid #d1d5db;
   background: #ffffff;
   color: #111827;
-  padding: 5px 11px;
+  --pill-h: 29px; --pill-x: 11px; --pill-i: 15px; padding: 5px calc(var(--pill-x) + var(--pill-h) * .105);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
+.boops-btn:has(> .boops-btn-icon:first-child) { padding-inline-start: calc((var(--pill-h) - var(--pill-i)) / 2 - 1px); }
 
 .boops-btn:hover {
   background: #f3f4f6;
@@ -134,7 +135,7 @@
   background: #f9fafb;
   color: #374151;
   border-radius: 999px;
-  padding: 3px 9px;
+  --pill-h: 23px; --pill-x: 9px; padding: 3px calc(var(--pill-x) + var(--pill-h) * .105);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -207,7 +208,7 @@
 .boops-dyn-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  --pill-h: 19px; --pill-x: 8px; padding: 2px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   background: #c6f432;
   color: #111827;
@@ -299,7 +300,7 @@
 }
 
 .boops-em-crew-pill {
-  padding: 5px 12px;
+  --pill-h: 29px; --pill-x: 12px; padding: 5px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   border: 1px solid #e5e7eb;
   background: #ffffff;
@@ -356,7 +357,7 @@
 }
 
 .boops-em-hero-badge {
-  padding: 7px 14px;
+  --pill-h: 31px; --pill-x: 14px; padding: 7px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   background: #ffffff;
   color: #991b1b;
@@ -503,7 +504,7 @@
 }
 
 .boops-em-guide-btn {
-  padding: 5px 10px;
+  --pill-h: 29px; --pill-x: 10px; padding: 5px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   border: 1px solid #e5e7eb;
   background: #f9fafb;
@@ -527,7 +528,7 @@
 }
 
 .boops-em-footer-btn {
-  padding: 9px 16px;
+  --pill-h: 36px; --pill-x: 16px; padding: 9px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   border: none;
   background: #dc2626;
@@ -576,7 +577,7 @@
 }
 
 .boops-inline-btn {
-  padding: 6px 12px;
+  --pill-h: 31px; --pill-x: 12px; padding: 6px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   border: 1px solid #d1d5db;
   background: #ffffff;
@@ -971,7 +972,7 @@
   font-weight: 700;
   color: #78350f;
   background: #fef3c7;
-  padding: 2px 7px;
+  --pill-h: 18px; --pill-x: 7px; padding: 2px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   letter-spacing: 0.02em;
 }
@@ -1201,7 +1202,7 @@
   font-weight: 600;
   color: #92400e;
   background: #fef3c7;
-  padding: 2px 7px;
+  --pill-h: 18px; --pill-x: 7px; padding: 2px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
 }
 
@@ -1262,7 +1263,7 @@
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid #cbd5e1;
   border-radius: 999px;
-  padding: 1px 6px;
+  --pill-h: 18px; --pill-x: 6px; padding: 1px calc(var(--pill-x) + var(--pill-h) * .105);
   pointer-events: none;
   z-index: 2;
 }
@@ -1356,7 +1357,7 @@
   color: #065f46;
   background: #ecfdf5;
   border: 1px solid #a7f3d0;
-  padding: 2px 8px;
+  --pill-h: 21px; --pill-x: 8px; padding: 2px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
 }
 
@@ -1965,9 +1966,10 @@ body {
   }
 
   .boops-btn {
-    padding: 6px 10px;
+    --pill-h: 31px; --pill-x: 10px; --pill-i: 15px; padding: 6px calc(var(--pill-x) + var(--pill-h) * .105);
     font-size: 12px;
   }
+.boops-btn:has(> .boops-btn-icon:first-child) { padding-inline-start: calc((var(--pill-h) - var(--pill-i)) / 2 - 1px); }
 
   .boops-topbar-crew-select {
     max-width: 145px;
@@ -2271,7 +2273,7 @@ body {
 .boops-hub-badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  --pill-h: 21px; --pill-x: 9px; padding: 3px calc(var(--pill-x) + var(--pill-h) * .105);
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
@@ -2602,3 +2604,6 @@ body {
 .boops-cal-legend .boops-cal-dot:not(:first-child) {
   margin-left: 6px;
 }
+
+/* a button answers the press itself */
+.boops-btn:active:not(:disabled), .boops-inline-btn:active:not(:disabled) { transform: scale(.97); }
